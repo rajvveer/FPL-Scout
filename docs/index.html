@@ -492,7 +492,7 @@
 <script src="xi.js"></script>
 <script src="foreign.js"></script>
 <script>
-function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
 function fmtPrice(v) { return "£" + v.toFixed(1) + "m"; }
 
 fetch("data.json").then(function (r) { return r.json(); }).then(function (baseData) {
