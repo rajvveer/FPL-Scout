@@ -6,7 +6,9 @@ Fantasy Premier League scout and helper — form, fixtures, value, transfers and
 
 Star the repo if it helped your gameweek.
 
-**Status:** Live data, refreshed daily at 07:00 UTC.
+**Status:** Live data. The refresh is scheduled daily at 07:00 UTC;
+GitHub Actions runs can land later, so check the dashboard's own
+freshness before a deadline.
 
 ![FPL Scout dashboard](docs/screenshot-desktop.png)
 
