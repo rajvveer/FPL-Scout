@@ -312,6 +312,22 @@ test("captain override replaces the pick; triple captain triples the score", fun
   assertEqual(view.captainTripled, true);
 });
 
+test("transferred-in player keeps his next fixture from the player list", function () {
+  var data = baseData();
+  data.players = [
+    { name: "Mateta", team: "CRY", position: "FWD", price: 7.5, points: 80, form: 6.5, status: "a",
+      next_fixture: { opponent: "SUN", home: false, difficulty: 3 } },
+  ];
+  var d = D.emptyDecisions(13);
+  d.transfers.push(transfer(row(data, "Haaland"), { name: "Mateta", team: "CRY", position: "FWD", price: 7.5 }));
+  var view = D.applyDecisions(data, d);
+  var mateta = view.squadRows.find(function (r) { return r.web_name === "Mateta"; });
+  assert(mateta, "Mateta in squad");
+  assertDeepEqual(mateta.next_fixture, { opponent: "SUN", home: false, difficulty: 3 });
+  assertEqual(mateta.form, 6.5);
+  assertEqual(mateta.total_points, 80);
+});
+
 test("captain override to a new signing has no score yet", function () {
   var data = baseData();
   var d = D.emptyDecisions(13);

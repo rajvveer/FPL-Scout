@@ -276,18 +276,25 @@
       var scoutRow = (data.scout || []).find(function (s) {
         return s.name === t.in && s.team === t.inTeam;
       });
+      /* The full player list carries next_fixture; the scout list
+       * does not. Without this a new signing showed "No fixture"
+       * even when his club plays. */
+      var playerRow = (data.players || []).find(function (s) {
+        return s.name === t.in && s.team === t.inTeam;
+      });
+      var known = playerRow || scoutRow;
       rows.push({
         web_name: t.in,
         team_short: t.inTeam,
         position: t.position,
         cost: t.inPrice,
-        total_points: scoutRow ? scoutRow.points : null,
-        form: scoutRow ? scoutRow.form : null,
-        status: scoutRow
-          ? { a: "available", d: "doubtful", i: "injured" }[scoutRow.status] ||
+        total_points: known ? known.points : null,
+        form: known ? known.form : null,
+        status: known
+          ? { a: "available", d: "doubtful", i: "injured" }[known.status] ||
             "available"
           : "available",
-        next_fixture: null,
+        next_fixture: playerRow ? playerRow.next_fixture || null : null,
         isNew: true,
       });
     });
