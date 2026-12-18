@@ -160,6 +160,16 @@ test("rolling banks one transfer, capped at four", function () {
   assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 4 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 4);
 });
 
+test("rolling at the four-transfer cap banks nothing and is blocked", function () {
+  var data = baseData({ free_transfers: 4 });
+  var check = D.canRoll(data.team, D.emptyDecisions(13));
+  assertEqual(check.ok, false);
+  assert(check.reason.indexOf("cap") !== -1, "reason names the cap");
+  assertEqual(D.canRoll(baseData({ free_transfers: 3 }).team, D.emptyDecisions(13)).ok, true);
+  var view = D.applyDecisions(data, D.emptyDecisions(13));
+  assertEqual(view.rollCheck.ok, false);
+});
+
 test("rolling is dropped when a transfer is recorded", function () {
   var d = D.emptyDecisions(13);
   d.rolled = true;

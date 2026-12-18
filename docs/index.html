@@ -781,7 +781,9 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     });
     if (d.rolled) {
       entries += "<div class='mw-decision'><div class='body'><b>Rolled the transfer</b>" +
-        "<div class='sub'>+1 free transfer banked for Gameweek " + (v.gameweek + 1) + "</div></div>" +
+        "<div class='sub'>" + (v.freeTransfersStart >= FplDecisions.MAX_BANKED_TRANSFERS
+          ? "At the " + FplDecisions.MAX_BANKED_TRANSFERS + " free-transfer cap — nothing extra banked"
+          : "+1 free transfer banked for Gameweek " + (v.gameweek + 1)) + "</div></div>" +
         "<button class='mw-x' data-remove-roll='1' aria-label='Undo roll'>×</button></div>";
     }
     d.chipsUsed.forEach(function (chip) {
@@ -806,8 +808,10 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       "<div class='mw-field'><label for='mw-in'>Transfer in</label>" +
       "<select class='mw-select' id='mw-in' disabled><option value=''>Pick a player to sell first</option></select></div>" +
       "<div class='mw-row'><button class='mw-btn' id='mw-add'>Add transfer</button>" +
-      "<button class='mw-btn ghost' id='mw-roll'" + (d.transfers.length ? " disabled" : "") + ">" +
+      "<button class='mw-btn ghost' id='mw-roll'" + (!d.rolled && !v.rollCheck.ok ? " disabled" : "") + ">" +
       (d.rolled ? "Rolled ✓ — tap to undo" : "Roll the transfer") + "</button></div>" +
+      (!d.rolled && !v.rollCheck.ok && !d.transfers.length
+        ? "<div class='mw-msg err'>" + esc(v.rollCheck.reason) + "</div>" : "") +
       "<div class='mw-msg' id='mw-msg'></div></div>" +
       "<div class='card'><label>Chips — one per gameweek</label><div style='height:8px'></div>" + chipsHtml +
       "<div class='mw-msg' id='mw-chip-msg'></div></div>" +
@@ -863,6 +867,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       if (next.rolled) { next.rolled = false; }
       else {
         if (next.transfers.length) return;
+        if (!v.rollCheck.ok) return;
         next.rolled = true;
       }
       save(next);

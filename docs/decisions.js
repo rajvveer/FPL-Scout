@@ -239,6 +239,24 @@
     return decisions.transfers.length < free ? 0 : POINTS_PER_EXTRA_TRANSFER;
   }
 
+  /* Rolling only banks a transfer below the cap. At 4 free
+   * transfers rolling banks nothing — the extra transfer is
+   * wasted — so the UI disables it and says so. */
+  function canRoll(base, decisions) {
+    if (decisions.transfers.length) {
+      return { ok: false, reason: "Transfers already recorded this week." };
+    }
+    if ((base.free_transfers || 0) >= MAX_BANKED_TRANSFERS) {
+      return {
+        ok: false,
+        reason:
+          "Already at the " + MAX_BANKED_TRANSFERS +
+          " free-transfer cap — rolling banks nothing.",
+      };
+    }
+    return { ok: true, reason: "" };
+  }
+
   function freeTransfersEnd(base, decisions) {
     var start = base.free_transfers || 0;
     if (transfersAreFree(decisions)) return start;
@@ -357,6 +375,7 @@
       pointsCost: pointsCost(base, d),
       transfersFree: transfersAreFree(d),
       rolled: d.rolled,
+      rollCheck: canRoll(base, d),
       captain: captain,
       captainIsOverride: isOverride,
       captainTripled: tripled,
@@ -468,6 +487,7 @@
     pointsCost: pointsCost,
     nextTransferCost: nextTransferCost,
     freeTransfersEnd: freeTransfersEnd,
+    canRoll: canRoll,
     applyDecisions: applyDecisions,
     storageKey: storageKey,
     memoryBackend: memoryBackend,
