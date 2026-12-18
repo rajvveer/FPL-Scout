@@ -379,5 +379,18 @@ test("validateXiSwaps drops malformed entries", function () {
   assertEqual(kept[0].out, "A");
 });
 
+test("model total adds the captain bonus, tripled with the chip", function () {
+  var normal = XI.pickXI(gw13Squad(), [], "Wirtz", 2);
+  var triple = XI.pickXI(gw13Squad(), [], "Wirtz", 3);
+  var captain = normal.starters.find(function (r) { return r.web_name === "Wirtz"; });
+  var base = normal.starters.reduce(function (s, r) { return s + r.xiScore; }, 0);
+  assertEqual(normal.captainBonus, Math.round(captain.xiScore * 10) / 10);
+  assertEqual(normal.total, Math.round((base + captain.xiScore) * 10) / 10);
+  assertEqual(triple.captainBonus, Math.round(captain.xiScore * 2 * 10) / 10);
+  assertEqual(triple.total, Math.round((base + captain.xiScore * 2) * 10) / 10);
+  var swapped = XI.applyXiOverrides(triple, [], "Wirtz");
+  assertEqual(swapped.total, triple.total, "bonus survives XI overrides");
+});
+
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);

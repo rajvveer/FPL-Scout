@@ -327,7 +327,7 @@
     }
     var tripled = d.chipsUsed.indexOf("triple_captain") !== -1;
     if (captain && captain.score != null && tripled) {
-      captain.score = round1(captain.score * 2);
+      captain.score = round1(captain.score * 3);
     }
 
     var chips = {};
@@ -353,6 +353,7 @@
       captain: captain,
       captainIsOverride: isOverride,
       captainTripled: tripled,
+      captainMultiplier: tripled ? 3 : 2,
       captainAlts: captainList.filter(function (c) {
         return !captain || c.name !== captain.name;
       }),

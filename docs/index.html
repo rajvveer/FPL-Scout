@@ -620,7 +620,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     if (top) {
       var tags = "★ Captain";
       if (v.captainIsOverride) tags += " · Your pick";
-      if (v.captainTripled) tags += " · Triple Captain ×2";
+      if (v.captainTripled) tags += " · Triple Captain ×3";
       capHtml += "<div class='captain-hero'><span class='captain-star'>" + tags + "</span>" +
         "<div class='captain-name'>" + esc(top.name) + "</div>" +
         "<div class='captain-score'>Captain score " + (top.score != null ? top.score : "—") + "</div>" +
@@ -791,7 +791,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     });
     if (d.captain) {
       entries += "<div class='mw-decision'><div class='body'><b>Captain: " + esc(d.captain) + "</b>" +
-        "<div class='sub'>Your pick" + (v.captainTripled ? " · Triple Captain doubles the score" : "") + "</div></div>" +
+        "<div class='sub'>Your pick" + (v.captainTripled ? " · Triple Captain triples the score" : "") + "</div></div>" +
         "<button class='mw-x' data-remove-captain='1' aria-label='Remove captain pick'>×</button></div>";
     }
     var hasAny = d.transfers.length || d.rolled || d.chipsUsed.length || d.captain;
@@ -813,7 +813,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       "<div class='mw-msg' id='mw-chip-msg'></div></div>" +
       "<div class='card'><div class='mw-field'><label for='mw-captain'>Captain</label>" +
       "<select class='mw-select' id='mw-captain'>" + capOpts + "</select></div>" +
-      (v.captainTripled && v.captain ? "<div class='reason'>Triple Captain doubles " + esc(v.captain.name) + "'s score to " + v.captain.score + ".</div>" : "") +
+      (v.captainTripled && v.captain ? "<div class='reason'>Triple Captain triples " + esc(v.captain.name) + "'s score to " + v.captain.score + ".</div>" : "") +
       "</div>" +
       "<div class='card'><b>This week's decisions</b>" + listHtml +
       (hasAny ? "<div class='mw-row' style='margin-top:12px'><button class='mw-btn danger' id='mw-reset'>Reset the week</button></div>" : "") +
@@ -938,7 +938,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var el = document.getElementById("xi");
     document.getElementById("xi-tag").textContent = gw;
     var captainName = v.captain ? v.captain.name : null;
-    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName);
+    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier);
     if (!pick) {
       el.innerHTML = "<p class='muted'>Not enough players in the squad to pick a team.</p>";
       return;

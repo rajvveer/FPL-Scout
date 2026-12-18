@@ -295,7 +295,7 @@ test("sequential transfers use the running bank", function () {
   assertEqual(res.ok, true, res.reasons.join("; "));
 });
 
-test("captain override replaces the pick; triple captain doubles the score", function () {
+test("captain override replaces the pick; triple captain triples the score", function () {
   var data = baseData();
   var d = D.emptyDecisions(13);
   d.captain = "Rogers";
@@ -307,7 +307,8 @@ test("captain override replaces the pick; triple captain doubles the score", fun
   assertEqual(view.captainAlts[0].name, "Wirtz");
   d.chipsUsed = ["triple_captain"];
   view = D.applyDecisions(data, d);
-  assertEqual(view.captain.score, 16.4);
+  assertEqual(view.captain.score, 24.6);
+  assertEqual(view.captainMultiplier, 3);
   assertEqual(view.captainTripled, true);
 });
 

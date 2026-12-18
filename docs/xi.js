@@ -188,7 +188,23 @@
   /* Pick the best XI from annotated rows. Injured players are left
    * out unless no legal XI exists without them (both goalkeepers
    * injured, say) — then the least-bad injured player fills in. */
-  function pickXI(rows, scout, captainName) {
+  /* Model total includes the captain bonus: the captain's score
+   * counts once in the XI, plus (multiplier - 1) more times —
+   * x2 normally, x3 with Triple Captain. */
+  function modelTotal(starters, captainName, captainMultiplier) {
+    var total = starters.reduce(function (sum, r) {
+      return sum + r.xiScore;
+    }, 0);
+    var captain = starters.find(function (r) {
+      return r.web_name === captainName;
+    });
+    var bonus = captain
+      ? captain.xiScore * ((captainMultiplier || 2) - 1)
+      : 0;
+    return { total: round1(total + bonus), captainBonus: round1(bonus) };
+  }
+
+  function pickXI(rows, scout, captainName, captainMultiplier) {
     var annotated = annotateRows(rows, scout);
     var byPos = { GK: [], DEF: [], MID: [], FWD: [] };
     annotated.forEach(function (r) {
@@ -272,12 +288,15 @@
       }
     }
 
+    var modelled = modelTotal(starters, captainName, captainMultiplier);
     return {
       formation: formationLabel(best.counts),
       counts: best.counts,
       starters: starters,
       bench: bench,
-      total: best.total,
+      total: modelled.total,
+      captainBonus: modelled.captainBonus,
+      captainMultiplier: captainMultiplier || 2,
       captainName: captainName || null,
       captainForced: captainForced,
       droppedForCaptain: droppedForCaptain,
@@ -338,15 +357,19 @@
       bench = sortByScoreDesc(bench);
       applied.push(swap);
     });
-    var total = starters.reduce(function (sum, r) {
-      return sum + r.xiScore;
-    }, 0);
+    var modelled = modelTotal(
+      starters,
+      captainName || pick.captainName,
+      pick.captainMultiplier
+    );
     return {
       formation: formationLabel(countsOf(starters)),
       counts: countsOf(starters),
       starters: starters,
       bench: bench,
-      total: round1(total),
+      total: modelled.total,
+      captainBonus: modelled.captainBonus,
+      captainMultiplier: pick.captainMultiplier || 2,
       captainName: pick.captainName,
       captainForced: pick.captainForced,
       droppedForCaptain: pick.droppedForCaptain,
@@ -377,6 +400,7 @@
     xiReason: xiReason,
     annotateRows: annotateRows,
     pickXI: pickXI,
+    modelTotal: modelTotal,
     isWellFormedXiSwap: isWellFormedXiSwap,
     validateXiSwaps: validateXiSwaps,
     applyXiOverrides: applyXiOverrides,
