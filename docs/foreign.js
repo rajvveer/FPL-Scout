@@ -29,7 +29,7 @@
   "use strict";
 
   var API_BASE = "https://fantasy.premierleague.com/api/";
-  var PROXY = "https://api.allorigins.win/get?url=";
+  var PROXY = "https://fpl-scout-t3hj.vercel.app/api/fpl?path=";
   var FETCH_TIMEOUT_MS = 20000;
   var RETRY_DELAY_MS = 600;
   var MAX_BANKED_TRANSFERS = 4; /* Empirical cap — see README "Notes and limits". */
@@ -97,12 +97,12 @@
    * retry clears most of those. The proxy wraps the API's JSON
    * as a string in the "contents" field. */
   function fetchViaProxy(path, fetchFn, attempt) {
-    var url = PROXY + encodeURIComponent(API_BASE + path);
+    var url = PROXY + encodeURIComponent(path);
     return fetchWithTimeout(url, fetchFn)
       .then(function (outer) {
         var inner;
         try {
-          inner = JSON.parse(outer.contents);
+          inner = outer.contents ? JSON.parse(outer.contents) : outer;
         } catch (err) {
           throw new Error("the proxy did not return FPL data");
         }
