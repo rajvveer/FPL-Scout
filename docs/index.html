@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FPL Scout — Tehj's Fantasy Premier League helper</title>
+<title>FPL Scout — Tehj's Fantasy Premier League helper</title> <meta name="description" content="Form, fixtures, value, transfers and captain picks for Fantasy Premier League."> <meta property="og:title" content="FPL Scout"> <meta property="og:description" content="Form, fixtures, value, transfers and captain picks for Fantasy Premier League."> <meta property="og:type" content="website"> <meta property="og:url" content="https://t3hj.github.io/FPL-Scout/"> <meta property="og:image" content="https://t3hj.github.io/FPL-Scout/screenshot-desktop.png"> <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2337003c'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='36' font-weight='bold' fill='%2300ff85' text-anchor='middle'%3EF%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -459,7 +459,7 @@
         <button class="mw-btn ghost" id="load-back-btn" type="button" style="display:none">Back to the default team</button>
       </div>
       <p class="load-msg" id="load-msg"></p>
-      <p class="load-note">The FPL API does not allow direct browser requests, so your team loads through a public proxy — if it fails, fork the repo and set your own entry ID for a copy that updates daily.</p>
+      <p class="load-note">The FPL API does not allow direct browser requests, so your team loads through a project proxy — if it fails, fork the repo and set your own entry ID for a copy that updates daily.</p>
     </div>
     <div id="team"></div>
   </section>
@@ -1179,7 +1179,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
         loadBack.style.display = "";
       })
       .catch(function (err) {
-        loadMsg.textContent = "Could not load entry " + check.id + ": " + err.message + ". The FPL API does not allow direct browser requests, so teams load through a public proxy — when the proxy is down, fork the repo for your own copy that updates daily.";
+        loadMsg.textContent = "Could not load entry " + check.id + ": " + err.message + ". The FPL API does not allow direct browser requests, so teams load through a project proxy — when the proxy is down, fork the repo for your own copy that updates daily.";
         loadMsg.className = "load-msg err";
       })
       .then(function () { loadBtn.disabled = false; });
