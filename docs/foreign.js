@@ -2,8 +2,8 @@
  *
  * The FPL API does not send CORS headers, so a page on GitHub Pages
  * cannot call it directly. The three small entry calls (picks, entry,
- * history) go through the AllOrigins public proxy, which fetches the
- * URL and returns the API's JSON inside a wrapper. The player data
+ * history) go through this project's own proxy, which fetches the
+ * URL and returns the API's JSON. The player data
  * (form, fixtures, prices) comes from this dashboard's own data.json,
  * so only those three calls travel over the proxy. If the proxy is
  * down, or the entry does not exist, the load fails with a plain
