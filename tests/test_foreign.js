@@ -322,6 +322,34 @@ asyncTest("fetchEntryData rejects when the proxy is down", async function () {
     await F.fetchEntryData(522419, 12, fetchFn);
   } catch (err) {
     failed = true;
+    assert(err.message.indexOf("could not reach the public proxy") !== -1, "honest proxy error, got: " + err.message);
+  }
+  assert(failed, "should have rejected");
+});
+
+asyncTest("fetchEntryData retries a failed proxy call once", async function () {
+  var inner = fakeFetchFor(522419);
+  var calls = 0;
+  var fetchFn = function (url, opts) {
+    calls += 1;
+    if (calls === 1) return Promise.reject(new Error("network down"));
+    return inner(url, opts);
+  };
+  var data = await F.fetchEntryData(522419, 12, fetchFn);
+  assertEqual(data.entry.id, 522419);
+  assert(calls >= 4, "one retry on top of the three calls, got " + calls);
+});
+
+asyncTest("fetchEntryData names a proxy HTTP failure", async function () {
+  var fetchFn = function () {
+    return Promise.resolve({ ok: false, status: 503, json: function () { return Promise.resolve({}); } });
+  };
+  var failed = false;
+  try {
+    await F.fetchEntryData(522419, 12, fetchFn);
+  } catch (err) {
+    failed = true;
+    assert(err.message.indexOf("HTTP 503") !== -1, "names the status, got: " + err.message);
   }
   assert(failed, "should have rejected");
 });

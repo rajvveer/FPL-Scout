@@ -31,6 +31,7 @@
   var API_BASE = "https://fantasy.premierleague.com/api/";
   var PROXY = "https://api.allorigins.win/get?url=";
   var FETCH_TIMEOUT_MS = 20000;
+  var RETRY_DELAY_MS = 600;
   var MAX_BANKED_TRANSFERS = 4; /* Empirical cap — see README "Notes and limits". */
   var MAX_PER_CLUB = 3;
 
@@ -77,23 +78,44 @@
       })
       .catch(function (err) {
         clearTimeout(timer);
-        throw err;
+        if (err && err.name === "AbortError") {
+          throw new Error(
+            "the public proxy timed out after " +
+              Math.round(FETCH_TIMEOUT_MS / 1000) +
+              " seconds"
+          );
+        }
+        if (err && /^proxy returned HTTP/.test(err.message || "")) {
+          throw err;
+        }
+        throw new Error("could not reach the public proxy");
       });
   }
 
-  /* One API call through the proxy. The proxy wraps the API's JSON
+  /* One API call through the proxy, retried once after a short
+   * pause — the public proxy fails intermittently, and a single
+   * retry clears most of those. The proxy wraps the API's JSON
    * as a string in the "contents" field. */
-  function fetchViaProxy(path, fetchFn) {
+  function fetchViaProxy(path, fetchFn, attempt) {
     var url = PROXY + encodeURIComponent(API_BASE + path);
-    return fetchWithTimeout(url, fetchFn).then(function (outer) {
-      var inner;
-      try {
-        inner = JSON.parse(outer.contents);
-      } catch (err) {
-        throw new Error("the proxy did not return FPL data");
-      }
-      return inner;
-    });
+    return fetchWithTimeout(url, fetchFn)
+      .then(function (outer) {
+        var inner;
+        try {
+          inner = JSON.parse(outer.contents);
+        } catch (err) {
+          throw new Error("the proxy did not return FPL data");
+        }
+        return inner;
+      })
+      .catch(function (err) {
+        if (attempt) throw err;
+        return new Promise(function (resolve) {
+          setTimeout(resolve, RETRY_DELAY_MS);
+        }).then(function () {
+          return fetchViaProxy(path, fetchFn, 1);
+        });
+      });
   }
 
   /* The three calls a foreign team needs: the current gameweek's
