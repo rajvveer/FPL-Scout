@@ -61,8 +61,8 @@ The dashboard has a "My week" section at the top. Each gameweek you record your 
 
 - **Transfers** — pick a player out and a player in (from the scout list or the suggested swaps). The cost is shown before you add it: free if you have a free transfer banked, −4 points per extra transfer. A transfer that would take the bank negative, break the 3-per-club rule, use the wrong position or bring in an injured player is blocked, with the reason shown.
 - **Roll** — bank a free transfer for next week (max 4 banked). You cannot roll and transfer in the same week.
-- **Chips** — tap to use Wildcard, Free Hit, Bench Boost or Triple Captain. Only one chip per gameweek; chips already used in earlier weeks are shown as used. Wildcard and Free Hit make that week's transfers free; Triple Captain doubles the captain's score.
-- **Captain** — override the scout's pick with your own. The hero card, the alternates and the stat strip all follow your pick.
+- **Chips** — tap to use Wildcard, Free Hit, Bench Boost or Triple Captain. Only one chip per gameweek. There are two sets: the first must be played by the GW19 deadline and does not carry over, and a fresh set unlocks in GW20. Wildcard and Free Hit cannot be played in GW1, and the two Free Hits cannot be played in consecutive gameweeks. Wildcard and Free Hit make that week's transfers free and preserve your banked free transfers; Bench Boost adds all four bench scores to the model total; Triple Captain triples the captain's score.
+- **Captain and vice-captain** — override the scout's picks with your own. The vice-captain takes the multiplier (×2, or ×3 on Triple Captain) if the captain plays no minutes. The hero card, the alternates and the stat strip all follow your picks.
 - **Undo and reset** — every recorded decision can be removed, and the week can be reset entirely.
 
 The page recomputes everything from your decisions: free transfers left, bank, squad (new signings are flagged NEW), the captain pick and the transfer suggestions (sold players are removed and the remaining swaps are re-checked against your new bank).
