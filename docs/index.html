@@ -489,6 +489,7 @@
 </main>
 <footer id="footer"></footer>
 <script src="decisions.js"></script>
+<script src="captain.js"></script>
 <script src="xi.js"></script>
 <script src="foreign.js?v=2"></script>
 <script>
@@ -613,30 +614,10 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
   }
 
   /* --- Captain (override + triple captain applied) --- */
-  function renderCaptain(v) {
-    var capHtml = "";
-    var top = v.captain;
-    if (top) {
-      var tags = "★ Captain";
-      if (v.captainIsOverride) tags += " · Your pick";
-      if (v.captainTripled) tags += " · Triple Captain ×3";
-      capHtml += "<div class='captain-hero'><span class='captain-star'>" + tags + "</span>" +
-        "<div class='captain-name'>" + esc(top.name) + "</div>" +
-        "<div class='captain-score'>Captain score " + (top.score != null ? top.score : "—") + "</div>" +
-        "<div class='reason'>" + esc(top.reason) + "</div>" +
-        (v.viceCaptain ? "<div class='reason'>Vice-captain: <b>" + esc(v.viceCaptain.name) + "</b> — takes the ×" + v.viceCaptain.multiplier + " if the captain plays no minutes.</div>" : "") +
-        "</div>";
-      capHtml += v.captainAlts.map(function (c) {
-        var rank = 0;
-        viewData.captain.squad.forEach(function (s, i) { if (s.name === c.name) rank = i + 1; });
-        return "<div class='captain-alt'><span class='rank'>" + (rank || "–") + "</span>" +
-          "<span class='name'>" + esc(c.name) + "</span><span class='score'>" + c.score + "</span>" +
-          "<div class='reason'>" + esc(c.reason) + "</div></div>";
-      }).join("");
-    }
-    var pool = viewData.captain.pool.map(function (c) { return esc(c.name) + " (" + c.score + ")"; }).join(", ");
-    document.getElementById("captain").innerHTML = capHtml + "<p class='muted'>Wider pool: " + pool + "</p>";
-  }
+function renderCaptain(v) {
+  document.getElementById("captain").innerHTML =
+    FplCaptain.captainHeroHtml(v, viewData.captain);
+}
 
   /* --- Transfers (sold players removed, options re-checked at the new bank) --- */
   function renderTransfers(v) {
