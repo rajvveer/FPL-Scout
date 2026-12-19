@@ -394,6 +394,52 @@ test("selling the captain pick falls back to the next pick", function () {
   assertEqual(view.captainIsOverride, false);
 });
 
+test("missing captain data leaves no captain, vice or alternates", function () {
+  [undefined, null, {}, { squad: null }, { squad: "Wirtz" }, { squad: [] }]
+    .forEach(function (captain) {
+      var data = baseData();
+      data.captain = captain;
+      var view = D.applyDecisions(data, D.emptyDecisions(13));
+      assertEqual(view.captain, null);
+      assertEqual(view.viceCaptain, null);
+      assertEqual(view.captainAlts.length, 0);
+    });
+});
+
+test("malformed captain picks are cleaned before they reach the hero", function () {
+  var data = baseData();
+  data.captain.squad = [
+    null,
+    {},
+    { name: null, score: 99, reason: "nameless" },
+    { name: "Wirtz" },
+    { name: "Van Hecke", score: NaN, reason: null },
+    { name: "Rogers", score: "8.2", reason: 42 },
+  ];
+  var d = D.emptyDecisions(13);
+  d.chipsUsed = ["triple_captain"];
+  var view = D.applyDecisions(data, d);
+  assertEqual(view.captain.name, "Wirtz");
+  // No score to double: null stays null, never NaN.
+  assertEqual(view.captain.score, null);
+  assertEqual(view.captain.reason, "");
+  assertEqual(view.viceCaptain.name, "Van Hecke");
+  assertEqual(view.viceCaptain.score, null);
+  assertEqual(view.viceCaptain.multiplier, 3);
+  assertEqual(view.captainAlts.length, 2);
+  view.captainAlts.forEach(function (alt) {
+    assertEqual(alt.score, null);
+    assertEqual(alt.reason, "");
+  });
+  // An override to a pick with no reason still explains itself.
+  d = D.emptyDecisions(13);
+  d.captain = "Van Hecke";
+  view = D.applyDecisions(data, d);
+  assertEqual(view.captain.score, null);
+  assert(view.captain.reason.indexOf("Your pick") === 0,
+    "override reason explains the missing score");
+});
+
 /* --- Validation of loaded state --- */
 
 test("validateDecisions rejects wrong version, wrong gameweek and bad entries", function () {

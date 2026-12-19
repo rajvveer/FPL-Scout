@@ -328,6 +328,25 @@
     return Math.min(MAX_BANKED_TRANSFERS, remaining + 1);
   }
 
+
+  /* One captain pick from the dashboard data, cleaned for the
+   * view: a pick with no name is dropped, a score that is not a
+   * finite number becomes null (no score yet), and a missing
+   * reason becomes "". The hero renders these fields as they are,
+   * so nothing malformed may reach it. */
+  function cleanCaptainPick(pick) {
+    if (!pick || typeof pick.name !== "string" || !pick.name.trim()) {
+      return null;
+    }
+    var cleaned = clone(pick);
+    cleaned.score =
+      typeof pick.score === "number" && isFinite(pick.score)
+        ? pick.score
+        : null;
+    cleaned.reason = typeof pick.reason === "string" ? pick.reason : "";
+    return cleaned;
+  }
+
   /* ---------- Derived view ---------- */
 
   /* Apply one week of decisions to the dashboard data and return
@@ -394,9 +413,15 @@
         return r.web_name === name;
       });
     };
-    var captainList = (data.captain.squad || []).filter(function (c) {
-      return inSquad(c.name);
-    });
+    var captainSquad =
+      data.captain && Array.isArray(data.captain.squad)
+        ? data.captain.squad
+        : [];
+    var captainList = captainSquad
+      .map(cleanCaptainPick)
+      .filter(function (c) {
+        return c && inSquad(c.name);
+      });
     var captain = null;
     var isOverride = false;
     if (d.captain && inSquad(d.captain)) {
@@ -406,7 +431,7 @@
       captain = {
         name: d.captain,
         score: known ? known.score : null,
-        reason: known
+        reason: known && known.reason
           ? known.reason
           : "Your pick — no captain score calculated for new signings yet.",
       };
