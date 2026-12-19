@@ -1,0 +1,31 @@
+# Run the test suites on every push and pull request. The daily
+# refresh workflow publishes data; this one only checks the code,
+# so a broken change shows up before it reaches the dashboard.
+
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Python tests
+        run: python -m unittest discover -s tests
+      - name: JavaScript tests
+        run: node tests/run_js_tests.js
