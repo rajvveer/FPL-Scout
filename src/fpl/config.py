@@ -159,14 +159,38 @@ CHIP_NAMES = {
 }
 
 
-def chips_from_history(history):
-    """Chips status from an entry history payload: used chips read
-    'used GWn', the rest are available."""
+def chips_from_history(history, gameweek=None):
+    """Chips status for a target gameweek, from an entry history
+    payload. There are two sets: the first expires at the GW19
+    deadline and a fresh set unlocks in GW20, so a chip used in
+    the first set reads 'available — 2nd set (1st used GWn)' from
+    GW20, while a chip used in the same half as the target reads
+    'used GWn'. Without a gameweek, the target is the week after
+    the last history event."""
     chips = {name: "available" for name in CHIP_NAMES.values()}
+    if gameweek is None:
+        events = [
+            event.get("event", 0)
+            for event in history.get("current", []) or []
+        ]
+        gameweek = max(events) + 1 if events else 1
+    used_events = {}
     for chip in history.get("chips", []) or []:
         name = CHIP_NAMES.get(chip.get("name"))
-        if name:
-            chips[name] = "used GW%d" % chip.get("event")
+        if name and isinstance(chip.get("event"), int):
+            used_events.setdefault(name, []).append(chip["event"])
+    for name, events in used_events.items():
+        events.sort()
+        same_half = [
+            event for event in events
+            if (event <= 19) == (gameweek <= 19)
+        ]
+        if same_half:
+            chips[name] = "used GW%d" % same_half[-1]
+        elif gameweek > 19:
+            chips[name] = (
+                "available — 2nd set (1st used GW%d)" % events[-1]
+            )
     return chips
 
 
@@ -225,7 +249,11 @@ def resolve_team_info(store, config, api=None):
             )
         try:
             history = api.entry_history(entry_id)
-            info["chips"] = chips_from_history(history)
+            next_event = store.next_event()
+            info["chips"] = chips_from_history(
+                history,
+                next_event["id"] if next_event else None,
+            )
             info["free_transfers"] = free_transfers_from_history(history)
         except Exception as exc:  # noqa: BLE001 - fall back, never crash
             notes.append(

@@ -173,6 +173,28 @@ test("deriveChips reads used chips from history", function () {
   assertEqual(chips.triple_captain, "available");
 });
 
+test("deriveChips unlocks the second set in GW20", function () {
+  var history = {
+    current: [{ event: 19, event_transfers: 0, event_transfers_cost: 0 }],
+    chips: [
+      { name: "freehit", event: 19 },
+      { name: "wildcard", event: 6 },
+      { name: "bbench", event: 9 },
+      { name: "3xc", event: 10 },
+    ],
+  };
+  var gw19 = F.deriveChips(history, 19);
+  assertEqual(gw19.wildcard, "used GW6");
+  var gw20 = F.deriveChips(history, 20);
+  assertEqual(gw20.wildcard, "available — 2nd set (1st used GW6)");
+  assertEqual(gw20.bench_boost, "available — 2nd set (1st used GW9)");
+  assertEqual(gw20.free_hit, "available — 2nd set (1st used GW19)");
+  // Second-set use is then used for the rest of the season.
+  history.chips.push({ name: "wildcard", event: 21 });
+  assertEqual(F.deriveChips(history, 22).wildcard, "used GW21");
+  assertEqual(F.deriveChips(history, 38).wildcard, "used GW21");
+});
+
 test("deriveFreeTransfers rebuilds the banked count", function () {
   assertEqual(F.deriveFreeTransfers(fakeHistory()), 1);
   assertEqual(F.deriveFreeTransfers({ current: [] }), 1);

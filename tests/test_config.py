@@ -265,6 +265,29 @@ class TestTeamInfo(unittest.TestCase):
             "available",
         )
 
+    def test_chips_from_history_second_set(self):
+        history = _history(
+            [(19, 0, 0)],
+            [
+                {"name": "freehit", "event": 19},
+                {"name": "wildcard", "event": 6},
+                {"name": "bbench", "event": 9},
+                {"name": "3xc", "event": 10},
+            ],
+        )
+        self.assertEqual(
+            chips_from_history(history, 19)["wildcard"], "used GW6")
+        gw20 = chips_from_history(history, 20)
+        self.assertEqual(
+            gw20["wildcard"], "available — 2nd set (1st used GW6)")
+        self.assertEqual(
+            gw20["free_hit"], "available — 2nd set (1st used GW19)")
+        history["chips"].append({"name": "wildcard", "event": 21})
+        self.assertEqual(
+            chips_from_history(history, 22)["wildcard"], "used GW21")
+        self.assertEqual(
+            chips_from_history(history, 38)["wildcard"], "used GW21")
+
     def test_live_fetch_failure_keeps_config_values(self):
         config = self._config()
         config["bank"] = 1.5

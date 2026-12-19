@@ -143,17 +143,43 @@
     });
   }
 
-  function deriveChips(history) {
+  /* Chip status for a target gameweek. There are two sets: the
+   * first expires at the GW19 deadline, a fresh set unlocks in
+   * GW20. A chip used in the first set therefore reads
+   * "available — 2nd set (1st used GWn)" from GW20 (decisions.js
+   * still blocks a Free Hit played in GW19 from repeating in
+   * GW20); a chip used in the same half as the target reads
+   * "used GWn". Without a gameweek, the target is the week after
+   * the last history event. */
+  function deriveChips(history, gameweek) {
     var chips = {
       free_hit: "available",
       wildcard: "available",
       bench_boost: "available",
       triple_captain: "available",
     };
+    var target = gameweek;
+    if (!target) {
+      var events = (history.current || []).map(function (e) { return e.event; });
+      target = events.length ? Math.max.apply(null, events) + 1 : 1;
+    }
+    var usedEvents = {};
     (history.chips || []).forEach(function (chip) {
       var name = CHIP_NAMES[chip.name];
-      if (name) {
-        chips[name] = "used GW" + chip.event;
+      if (name && typeof chip.event === "number") {
+        (usedEvents[name] = usedEvents[name] || []).push(chip.event);
+      }
+    });
+    Object.keys(usedEvents).forEach(function (name) {
+      var events = usedEvents[name].sort(function (a, b) { return a - b; });
+      var sameHalf = events.filter(function (event) {
+        return (event <= 19) === (target <= 19);
+      });
+      if (sameHalf.length) {
+        chips[name] = "used GW" + sameHalf[sameHalf.length - 1];
+      } else if (target > 19) {
+        chips[name] =
+          "available — 2nd set (1st used GW" + events[events.length - 1] + ")";
       }
     });
     return chips;
@@ -430,7 +456,7 @@
         bank: bank,
         total_value: round1(squadValue + bank),
         free_transfers: deriveFreeTransfers(entryData.history),
-        chips: deriveChips(entryData.history),
+        chips: deriveChips(entryData.history, data.meta.next_gameweek),
       },
       scout: data.scout,
       captain: {
