@@ -163,9 +163,11 @@ The refresh is guarded against publishing bad data. On 30 Nov 2026 the refresh d
 
 ```bash
 python3 -m unittest discover -s tests   # Python rules (scout, transfers, captain, fixtures, config, store)
-node tests/test_decisions.js            # My week decision rules and storage (no dependencies)
-node tests/test_xi.js                   # Starting XI & bench picker (no dependencies)
-node tests/test_foreign.js              # Load-your-team: proxy fetch, foreign team build, decision scoping (no dependencies)
+node tests/run_js_tests.js              # Every JavaScript suite below, in one run (no dependencies)
+node tests/test_captain.js              # Captain hero card: missing fields, separators, wider pool
+node tests/test_decisions.js            # My week decision rules and storage
+node tests/test_xi.js                   # Starting XI & bench picker
+node tests/test_foreign.js              # Load-your-team: proxy fetch, foreign team build, decision scoping
 ```
 
 ## Notes and limits
