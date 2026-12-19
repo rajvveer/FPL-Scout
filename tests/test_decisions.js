@@ -514,3 +514,6 @@ test("at most 20 transfers a gameweek outside wildcard/free hit", function () {
       JSON.parse(JSON.stringify(c)), 13).transfers.length, 21, chip);
   });
 });
+
+console.log("\n" + passes + " passed, " + failures + " failed");
+process.exit(failures ? 1 : 0);

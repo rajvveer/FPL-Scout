@@ -457,3 +457,6 @@ test("transfer hits are subtracted from the model total", function () {
   assertEqual(swapped.total, hit.total);
   assertEqual(swapped.pointsCost, 8);
 });
+
+console.log("\n" + passes + " passed, " + failures + " failed");
+process.exit(failures ? 1 : 0);
