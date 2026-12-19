@@ -286,6 +286,31 @@ test("buildForeignData flags unmatched picks", function () {
   assert(foreign.meta.notes.some(function (n) { return n.indexOf("1 player") !== -1; }), "should note the missing player");
 });
 
+test("buildForeignData tolerates missing captain data and player fields", function () {
+  var data = JSON.parse(JSON.stringify(fakeData()));
+  delete data.captain;
+  // Wirtz loses his form, xGI and fixture opponent; Haaland his name.
+  var wirtz = data.players.find(function (p) { return p.name === "Wirtz"; });
+  wirtz.form = null;
+  wirtz.xgi90 = null;
+  wirtz.next_fixture = { home: true };
+  data.players.find(function (p) { return p.name === "Haaland"; }).name = null;
+  var foreign = F.buildForeignData(
+    data,
+    fakeEntryData(522419, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+  );
+  assertEqual(foreign.captain.pool.length, 0);
+  assert(foreign.captain.squad.length > 0, "captain picks still built");
+  foreign.captain.squad.forEach(function (pick) {
+    assert(typeof pick.name === "string" && pick.name, "pick has a name");
+    assert(typeof pick.score === "number" && isFinite(pick.score),
+      "pick score is finite: " + pick.score);
+    assert(pick.reason.indexOf("undefined") === -1, pick.reason);
+    assert(pick.reason.indexOf("null") === -1, pick.reason);
+    assert(pick.reason.indexOf("NaN") === -1, pick.reason);
+  });
+});
+
 /* ---------- Decisions stay separate per entry ---------- */
 
 test("createStore scope keeps foreign decisions separate", function () {

@@ -240,21 +240,35 @@
     return labels[status] || status;
   }
 
+  /* A missing form or xGI counts as zero, the same default the
+   * Python metrics use, rather than printing NaN in the hero. */
+  function finiteOrZero(value) {
+    return typeof value === "number" && isFinite(value) ? value : 0;
+  }
+
   function captainScore(form, xgi90, difficulty) {
-    if (difficulty == null) {
+    if (typeof difficulty !== "number" || !isFinite(difficulty)) {
       return 0;
     }
-    return ((form + 1) * (6 - difficulty)) / 3 + 2 * xgi90;
+    return (
+      ((finiteOrZero(form) + 1) * (6 - difficulty)) / 3 +
+      2 * finiteOrZero(xgi90)
+    );
   }
 
   function captainReason(player, fixture) {
-    if (!fixture) {
+    if (
+      !fixture ||
+      !fixture.opponent ||
+      typeof fixture.difficulty !== "number" ||
+      !isFinite(fixture.difficulty)
+    ) {
       return player.name + " — no fixture next gameweek";
     }
     return (
       player.name +
       " — form " +
-      player.form.toFixed(1) +
+      finiteOrZero(player.form).toFixed(1) +
       " vs " +
       fixture.opponent +
       " (" +
@@ -262,7 +276,7 @@
       "), difficulty " +
       fixture.difficulty +
       ", " +
-      player.xgi90.toFixed(2) +
+      finiteOrZero(player.xgi90).toFixed(2) +
       " xGI/90"
     );
   }
@@ -271,7 +285,12 @@
     var picks = [];
     rows.forEach(function (row) {
       var player = byId[row.id];
-      if (!player || player.status === "i") {
+      if (
+        !player ||
+        typeof player.name !== "string" ||
+        !player.name.trim() ||
+        player.status === "i"
+      ) {
         return;
       }
       var fixture = player.next_fixture || null;
@@ -297,8 +316,8 @@
     } else if (player.status !== "a") {
       score += 4;
     }
-    score += Math.max(0, 5 - player.form);
-    if (player.ease != null) {
+    score += Math.max(0, 5 - finiteOrZero(player.form));
+    if (typeof player.ease === "number" && isFinite(player.ease)) {
       score += Math.max(0, 3 - player.ease);
     }
     return score;
@@ -309,11 +328,11 @@
     if (player.status !== "a") {
       parts.push(player.news || "not available");
     }
-    parts.push("form " + player.form.toFixed(1));
-    if (player.ease != null) {
+    parts.push("form " + finiteOrZero(player.form).toFixed(1));
+    if (typeof player.ease === "number" && isFinite(player.ease)) {
       parts.push("fixtures ease " + player.ease.toFixed(1));
     }
-    parts.push(player.points + " pts total");
+    parts.push(finiteOrZero(player.points) + " pts total");
     return player.name + " — " + parts.join(", ");
   }
 
@@ -476,7 +495,10 @@
       scout: data.scout,
       captain: {
         squad: captainPicksForRows(rows, byId),
-        pool: data.captain.pool,
+        pool:
+          data.captain && Array.isArray(data.captain.pool)
+            ? data.captain.pool
+            : [],
       },
       transfers: transferPlanForRows(rows, byId, data.players || [], bank),
       fixtures: data.fixtures,
