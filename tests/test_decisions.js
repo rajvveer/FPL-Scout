@@ -154,18 +154,19 @@ test("free transfers are spent then stop at zero", function () {
 
 /* --- Rolling --- */
 
-test("rolling banks one transfer, capped at four", function () {
+test("rolling banks one transfer, capped at five in total", function () {
   assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 0 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 1);
   assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 3 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 4);
-  assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 4 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 4);
+  assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 4 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 5);
+  assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 5 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 5);
 });
 
-test("rolling at the four-transfer cap banks nothing and is blocked", function () {
-  var data = baseData({ free_transfers: 4 });
+test("rolling at the five-transfer cap banks nothing and is blocked", function () {
+  var data = baseData({ free_transfers: 5 });
   var check = D.canRoll(data.team, D.emptyDecisions(13));
   assertEqual(check.ok, false);
   assert(check.reason.indexOf("cap") !== -1, "reason names the cap");
-  assertEqual(D.canRoll(baseData({ free_transfers: 3 }).team, D.emptyDecisions(13)).ok, true);
+  assertEqual(D.canRoll(baseData({ free_transfers: 4 }).team, D.emptyDecisions(13)).ok, true);
   var view = D.applyDecisions(data, D.emptyDecisions(13));
   assertEqual(view.rollCheck.ok, false);
 });

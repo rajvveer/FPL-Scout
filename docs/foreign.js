@@ -32,7 +32,7 @@
   var PROXY = "https://fpl-scout-t3hj.vercel.app/api/fpl?path=";
   var FETCH_TIMEOUT_MS = 20000;
   var RETRY_DELAY_MS = 600;
-  var MAX_BANKED_TRANSFERS = 4; /* Empirical cap — see README "Notes and limits". */
+  var MAX_BANKED_TRANSFERS = 5; /* Five in total: weekly one plus up to four extra banked. Empirical cap — see README "Notes and limits". */
   var MAX_PER_CLUB = 3;
 
   var CHIP_NAMES = {
@@ -185,25 +185,40 @@
     return chips;
   }
 
+  /* Free transfers for the next gameweek from history. GW1 is
+   * unlimited setup (nothing banked; first weekly transfer is
+   * GW2), unused transfers roll up to five in total, and a
+   * Wildcard/Free Hit week retains the available count unchanged
+   * for the following week instead of spending or earning. */
   function deriveFreeTransfers(history) {
     var current = history.current || [];
     if (!current.length) {
       return 1;
     }
-    var banked = 0;
+    var chipEvents = {};
+    (history.chips || []).forEach(function (chip) {
+      if (chip.name === "wildcard" || chip.name === "freehit") {
+        chipEvents[chip.event] = true;
+      }
+    });
+    var nextAvailable = 1;
     current
       .slice()
-      .sort(function (a, b) {
-        return a.event - b.event;
-      })
+      .sort(function (a, b) { return a.event - b.event; })
       .forEach(function (event) {
-        var available = Math.min(MAX_BANKED_TRANSFERS, banked + 1);
-        var freeUsed =
-          (event.event_transfers || 0) -
-          Math.floor((event.event_transfers_cost || 0) / 4);
-        banked = Math.max(0, available - freeUsed);
+        if (event.event <= 1) return;
+        var available = nextAvailable;
+        if (chipEvents[event.event]) {
+          nextAvailable = available;
+          return;
+        }
+        var paid = Math.floor((event.event_transfers_cost || 0) / 4);
+        var freeUsed = (event.event_transfers || 0) - paid;
+        freeUsed = Math.max(0, Math.min(available, freeUsed));
+        nextAvailable = Math.min(
+          MAX_BANKED_TRANSFERS, available - freeUsed + 1);
       });
-    return Math.min(MAX_BANKED_TRANSFERS, banked + 1);
+    return nextAvailable;
   }
 
   /* Display status, from the API's status code and news line. */

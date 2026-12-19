@@ -211,7 +211,7 @@ class TestTeamInfo(unittest.TestCase):
 
     def test_live_bank_chips_and_free_transfers(self):
         # Transfer history mirroring a real season: one free transfer a
-        # week, banked up to four, none spent beyond the free ones.
+        # week, banked up to five in total, none spent beyond the free ones.
         events = [
             (1, 1, 0), (2, 0, 0), (3, 0, 0), (4, 1, 0), (5, 0, 0),
             (6, 0, 0), (7, 0, 0), (8, 0, 0), (9, 4, 0), (10, 0, 0),
@@ -232,7 +232,7 @@ class TestTeamInfo(unittest.TestCase):
             info = resolve_team_info(store, self._config(), api)
             self.assertEqual(info["source"], "live")
             self.assertEqual(info["bank"], 3.3)
-            self.assertEqual(info["free_transfers"], 1)
+            self.assertEqual(info["free_transfers"], 2)
             self.assertEqual(info["chips"]["free_hit"], "used GW4")
             self.assertEqual(info["chips"]["wildcard"], "used GW6")
             self.assertEqual(info["chips"]["bench_boost"], "available")
@@ -241,19 +241,35 @@ class TestTeamInfo(unittest.TestCase):
 
     def test_free_transfers_derivation(self):
         self.assertEqual(free_transfers_from_history({"current": []}), 1)
-        # Six quiet weeks bank up to the four-transfer cap.
+        # Six quiet weeks bank up to the five-transfer total cap.
         quiet = [(gw, 0, 0) for gw in range(1, 7)]
         self.assertEqual(
-            free_transfers_from_history(_history(quiet)), 4)
+            free_transfers_from_history(_history(quiet)), 5)
         # Two transfers in week one, one of them costing four points.
         self.assertEqual(
             free_transfers_from_history(_history([(1, 2, 4)])), 1)
-        # A minus-four week spends a banked transfer: two banked by
-        # GW3, three available, two free used, one banked — so two free
-        # for GW4.
+        # GW1 is setup: a quiet GW1 leaves one free transfer for GW2,
+        # not two.
+        self.assertEqual(
+            free_transfers_from_history(_history([(1, 0, 0)])), 1)
+        # A minus-four week: GW2 rolls (one for GW3 becomes two),
+        # GW3 uses both free plus a hit, so GW4 starts again at one.
         spent = [(1, 0, 0), (2, 0, 0), (3, 3, 4)]
         self.assertEqual(
-            free_transfers_from_history(_history(spent)), 2)
+            free_transfers_from_history(_history(spent)), 1)
+        # Partial use rolls the rest: four available in GW5, one
+        # used, three retained plus the weekly one = four for GW6.
+        partial = [(gw, 0, 0) for gw in range(1, 5)] + [(5, 1, 0)]
+        self.assertEqual(
+            free_transfers_from_history(_history(partial)), 4)
+        # Wildcard/Free Hit retain the count: four available in GW5,
+        # chip played with ten transfers, still four for GW6.
+        for chip in ("wildcard", "freehit"):
+            chipped = [(gw, 0, 0) for gw in range(1, 5)] + [(5, 10, 0)]
+            self.assertEqual(
+                free_transfers_from_history(
+                    _history(chipped, [{"name": chip, "event": 5}])),
+                4, chip)
 
     def test_chips_from_history(self):
         chips = chips_from_history(_history(

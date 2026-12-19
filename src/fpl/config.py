@@ -12,9 +12,9 @@ import yaml
 POSITION_IDS = {"GK": 1, "DEF": 2, "MID": 3, "FWD": 4}
 POSITION_NAMES = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 
-# One free transfer per gameweek, banked up to four (empirical cap —
-# see the free_transfers_from_history docstring).
-MAX_BANKED_TRANSFERS = 4
+# Five free transfers in total: the weekly one plus up to four
+# banked extra (the API's max_extra_free_transfers is the extra four).
+MAX_BANKED_TRANSFERS = 5
 
 
 def load_config(path):
@@ -195,30 +195,40 @@ def chips_from_history(history, gameweek=None):
 
 
 def free_transfers_from_history(history):
-    """Free transfers available for the next gameweek, rebuilt from the
-    transfer history: one free transfer per gameweek, banked up to
-    four, each extra transfer costing four points. Returns 1 when the
-    history is empty (start of the season).
+    """Free transfers available for the next gameweek, rebuilt from
+    the transfer history.
 
-    The cap of four is empirical, not the published rule: the official
-    rule says five, and the API field game_settings/max_extra_free_transfers
-    is 4. The account this was built against behaves as if the effective
-    max total is four — on 1 Dec 2026 the app showed 1 free transfer for
-    GW13 where a cap of five would give 2.
+    Rules modelled: Gameweek 1 is unlimited squad setup and earns
+    no banked transfer, so the first weekly free transfer is for
+    GW2. Unused free transfers roll over up to five in total (the
+    weekly one plus four extra). A Wildcard or Free Hit week does
+    not spend or earn free transfers — the count available that
+    week is retained unchanged for the following gameweek. Each
+    transfer beyond the free ones costs four points, so the free
+    ones spent in a week are transfers minus cost/4.
     """
     current = history.get("current", []) or []
     if not current:
         return 1
-    banked = 0
+    chip_events = {
+        chip.get("event")
+        for chip in history.get("chips", []) or []
+        if chip.get("name") in ("wildcard", "freehit")
+    }
+    next_available = 1
     for event in sorted(current, key=lambda e: e.get("event", 0)):
-        available = min(MAX_BANKED_TRANSFERS, banked + 1)
-        free_used = (
-            event.get("event_transfers", 0)
-            - event.get("event_transfers_cost", 0) // 4
-        )
-        banked = max(0, available - free_used)
-    return min(MAX_BANKED_TRANSFERS, banked + 1)
-
+        if event.get("event", 0) <= 1:
+            continue  # GW1 setup: unlimited, nothing banked
+        available = next_available
+        if event.get("event") in chip_events:
+            next_available = available  # retained, not spent or earned
+            continue
+        paid = (event.get("event_transfers_cost", 0) or 0) // 4
+        free_used = (event.get("event_transfers", 0) or 0) - paid
+        free_used = max(0, min(available, free_used))
+        remaining = available - free_used
+        next_available = min(MAX_BANKED_TRANSFERS, remaining + 1)
+    return next_available
 
 def resolve_team_info(store, config, api=None):
     """Squad plus bank, free transfers and chips for the dashboard.

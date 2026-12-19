@@ -196,12 +196,31 @@ test("deriveChips unlocks the second set in GW20", function () {
 });
 
 test("deriveFreeTransfers rebuilds the banked count", function () {
-  assertEqual(F.deriveFreeTransfers(fakeHistory()), 1);
+  assertEqual(F.deriveFreeTransfers(fakeHistory()), 2);
   assertEqual(F.deriveFreeTransfers({ current: [] }), 1);
   var quiet = { current: [1, 2, 3, 4, 5, 6].map(function (gw) {
     return { event: gw, event_transfers: 0, event_transfers_cost: 0 };
   }) };
-  assertEqual(F.deriveFreeTransfers(quiet), 4);
+  assertEqual(F.deriveFreeTransfers(quiet), 5);
+  function hist(events, chips) {
+    return {
+      current: events.map(function (e) {
+        return { event: e[0], event_transfers: e[1], event_transfers_cost: e[2] };
+      }),
+      chips: chips || [],
+    };
+  }
+  // GW1 setup banks nothing: one free transfer for GW2.
+  assertEqual(F.deriveFreeTransfers(hist([[1, 0, 0]])), 1);
+  // Partial use: four available GW5, one used, four again GW6.
+  assertEqual(F.deriveFreeTransfers(
+    hist([[1,0,0],[2,0,0],[3,0,0],[4,0,0],[5,1,0]])), 4);
+  // Wildcard/Free Hit retain four through a ten-transfer week.
+  ["wildcard", "freehit"].forEach(function (chip) {
+    assertEqual(F.deriveFreeTransfers(hist(
+      [[1,0,0],[2,0,0],[3,0,0],[4,0,0],[5,10,0]],
+      [{ name: chip, event: 5 }])), 4, chip);
+  });
 });
 
 /* ---------- Building a foreign team ---------- */
@@ -214,7 +233,7 @@ test("buildForeignData builds the team from picks", function () {
   );
   assertEqual(foreign.team.rows.length, 15);
   assertEqual(foreign.team.bank, 3.3);
-  assertEqual(foreign.team.free_transfers, 1);
+  assertEqual(foreign.team.free_transfers, 2);
   assertEqual(foreign.team.chips.free_hit, "used GW4");
   assertEqual(foreign.meta.team_source, "entry 522419");
   assertEqual(foreign.team.rows[7].web_name, "Wirtz");
