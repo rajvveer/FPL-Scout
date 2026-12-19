@@ -495,6 +495,7 @@
 <script>
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
 function fmtPrice(v) { return "£" + v.toFixed(1) + "m"; }
+function pickName(pick) { return pick && typeof pick.name === "string" && pick.name.trim() ? pick.name : null; }
 
 fetch("data.json").then(function (r) { return r.json(); }).then(function (baseData) {
   var meta = baseData.meta;
@@ -723,6 +724,13 @@ function renderCaptain(v) {
 
   function renderMyWeek(v) {
     var d = v.decisions;
+    var tripleScore = v.captain ? FplCaptain.formatScore(v.captain.score) : "—";
+    var tripleNote = "";
+    if (v.captainTripled && pickName(v.captain)) {
+      tripleNote = tripleScore === "—"
+        ? "<div class='reason'>Triple Captain applies to " + esc(pickName(v.captain)) + " — no captain score calculated yet.</div>"
+        : "<div class='reason'>Triple Captain doubles " + esc(pickName(v.captain)) + "'s score to " + tripleScore + ".</div>";
+    }
     var summary =
       "<div class='mw-summary'>" +
       "<div class='stat'><div class='k'>Free transfers left</div><div class='v'>" + v.freeTransfersRemaining +
@@ -732,7 +740,7 @@ function renderCaptain(v) {
       "<div class='stat'><div class='k'>Bank</div><div class='v'>" + fmtPrice(v.bank) +
         (v.bank !== v.bankStart ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "") + "</div></div>" +
       "<div class='stat'><div class='k'>Points cost</div><div class='v'>" + (v.pointsCost ? "−" + v.pointsCost + " pts" : "0 pts") + "</div></div>" +
-      "<div class='stat'><div class='k'>Captain</div><div class='v'>" + esc(v.captain ? v.captain.name : "—") + "</div></div>" +
+      "<div class='stat'><div class='k'>Captain</div><div class='v'>" + esc(pickName(v.captain) || "—") + "</div></div>" +
       "</div>";
 
     var outOpts = "<option value=''>Pick a player to sell…</option>" + v.squadRows.map(function (r) {
@@ -751,14 +759,14 @@ function renderCaptain(v) {
         esc(label) + "<span class='note'>" + note + "</span></button>";
     }).join("") + "</div>";
 
-    var capOpts = "<option value=''>Scout's pick" + (v.captain && !v.captainIsOverride ? " (" + esc(v.captain.name) + ")" : "") + "</option>" +
+    var capOpts = "<option value=''>Scout's pick" + (pickName(v.captain) && !v.captainIsOverride ? " (" + esc(pickName(v.captain)) + ")" : "") + "</option>" +
       v.squadRows.map(function (r) {
         return "<option value='" + esc(r.web_name) + "'" + (d.captain === r.web_name ? " selected" : "") + ">" +
           esc(r.web_name) + " (" + esc(r.team_short) + ", " + esc(r.position) + ")</option>";
       }).join("");
 
-    var viceOpts = "<option value=''>Default vice" + (v.viceCaptain && !v.viceCaptainIsOverride ? " (" + esc(v.viceCaptain.name) + ")" : "") + "</option>" +
-      v.squadRows.filter(function (r) { return !v.captain || r.web_name !== v.captain.name; }).map(function (r) {
+    var viceOpts = "<option value=''>Default vice" + (pickName(v.viceCaptain) && !v.viceCaptainIsOverride ? " (" + esc(pickName(v.viceCaptain)) + ")" : "") + "</option>" +
+      v.squadRows.filter(function (r) { return r.web_name !== pickName(v.captain); }).map(function (r) {
         return "<option value='" + esc(r.web_name) + "'" + (d.viceCaptain === r.web_name ? " selected" : "") + ">" +
           esc(r.web_name) + " (" + esc(r.team_short) + ", " + esc(r.position) + ")</option>";
       }).join("");
@@ -811,7 +819,7 @@ function renderCaptain(v) {
       "<select class='mw-select' id='mw-captain'>" + capOpts + "</select></div>" +
       "<div class='mw-field'><label for='mw-vice'>Vice-captain</label>" +
       "<select class='mw-select' id='mw-vice'>" + viceOpts + "</select></div>" +
-      (v.captainTripled && v.captain ? "<div class='reason'>Triple Captain triples " + esc(v.captain.name) + "'s score to " + v.captain.score + ".</div>" : "") +
+    tripleNote +
       "</div>" +
       "<div class='card'><b>This week's decisions</b>" + listHtml +
       (hasAny ? "<div class='mw-row' style='margin-top:12px'><button class='mw-btn danger' id='mw-reset'>Reset the week</button></div>" : "") +
@@ -942,8 +950,8 @@ function renderCaptain(v) {
   function renderXI(v) {
     var el = document.getElementById("xi");
     document.getElementById("xi-tag").textContent = gw;
-    var captainName = v.captain ? v.captain.name : null;
-    var viceName = v.viceCaptain ? v.viceCaptain.name : null;
+    var captainName = pickName(v.captain);
+    var viceName = pickName(v.viceCaptain);
     var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier, { benchBoost: v.benchBoost, viceName: viceName, pointsCost: v.pointsCost });
     if (!pick) {
       el.innerHTML = "<p class='muted'>Not enough players in the squad to pick a team.</p>";

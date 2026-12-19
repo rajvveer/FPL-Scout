@@ -257,5 +257,21 @@ test("wider pool joins only named picks, brackets only with a score", function (
   assertClean(html);
 });
 
+/* The page itself is inline script with no test harness of its
+ * own, so guard the wiring: the hero must come from this module,
+ * and the Triple Captain note must go through formatScore rather
+ * than printing a scoreless captain's null. */
+test("index.html loads the hero module and never prints a raw score", function () {
+  var fs = require("fs");
+  var path = require("path");
+  var html = fs.readFileSync(
+    path.join(__dirname, "..", "docs", "index.html"), "utf8");
+  assertIncludes(html, '<script src="captain.js"></script>');
+  assertIncludes(html, "FplCaptain.captainHeroHtml(v, viewData.captain)");
+  assertIncludes(html, "FplCaptain.formatScore(v.captain.score)");
+  assertNotIncludes(html, '" + v.captain.score + "');
+  assertNotIncludes(html, "Wider pool: \" + pool");
+});
+
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);
