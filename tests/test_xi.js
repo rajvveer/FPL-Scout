@@ -447,3 +447,13 @@ test("vice-captain takes the multiplier only if the captain plays no minutes", f
 
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);
+
+test("transfer hits are subtracted from the model total", function () {
+  var plain = XI.pickXI(gw13Squad(), [], "Wirtz", 2);
+  var hit = XI.pickXI(gw13Squad(), [], "Wirtz", 2, { pointsCost: 8 });
+  assertEqual(hit.pointsCost, 8);
+  assertEqual(Math.round((plain.total - hit.total) * 10) / 10, 8);
+  var swapped = XI.applyXiOverrides(hit, [], "Wirtz");
+  assertEqual(swapped.total, hit.total);
+  assertEqual(swapped.pointsCost, 8);
+});

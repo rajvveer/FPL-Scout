@@ -203,7 +203,9 @@
       ? captain.xiScore * ((captainMultiplier || 2) - 1)
       : 0;
     return {
-      total: round1(total + bonus + (options.benchBoost ? benchTotal : 0)),
+      total: round1(total + bonus + (options.benchBoost ? benchTotal : 0)
+        - (options.pointsCost || 0)),
+      pointsCost: options.pointsCost || 0,
       captainBonus: round1(bonus),
       benchTotal: round1(benchTotal),
       benchBoost: Boolean(options.benchBoost),
@@ -337,6 +339,7 @@
       captainMultiplier: captainMultiplier || 2,
       benchTotal: modelled.benchTotal,
       benchBoost: modelled.benchBoost,
+      pointsCost: modelled.pointsCost,
       viceName: modelled.viceName,
       armbandName: modelled.armbandName,
       captainName: captainName || null,
@@ -409,7 +412,8 @@
       bench,
       captainName || pick.captainName,
       pick.captainMultiplier,
-      { benchBoost: pick.benchBoost, viceName: viceName || pick.viceName }
+      { benchBoost: pick.benchBoost, viceName: viceName || pick.viceName,
+        pointsCost: pick.pointsCost || 0 }
     );
     return {
       formation: formationLabel(countsOf(starters)),
@@ -421,6 +425,7 @@
       captainMultiplier: pick.captainMultiplier || 2,
       benchTotal: modelled.benchTotal,
       benchBoost: modelled.benchBoost,
+      pointsCost: modelled.pointsCost,
       viceName: modelled.viceName,
       armbandName: modelled.armbandName,
       captainName: pick.captainName,

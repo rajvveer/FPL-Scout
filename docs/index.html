@@ -959,7 +959,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     document.getElementById("xi-tag").textContent = gw;
     var captainName = v.captain ? v.captain.name : null;
     var viceName = v.viceCaptain ? v.viceCaptain.name : null;
-    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier, { benchBoost: v.benchBoost, viceName: viceName });
+    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier, { benchBoost: v.benchBoost, viceName: viceName, pointsCost: v.pointsCost });
     if (!pick) {
       el.innerHTML = "<p class='muted'>Not enough players in the squad to pick a team.</p>";
       return;
@@ -1017,7 +1017,8 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var POS_ORDER = ["GK", "DEF", "MID", "FWD"];
     var POS_LABEL = { GK: "Goalkeeper", DEF: "Defenders", MID: "Midfielders", FWD: "Forwards" };
     var head = "<div class='xi-head'><span class='xi-formation'>" + esc(view.formation) + "</span>" +
-      "<span class='xi-total'>Model total " + view.total.toFixed(1) + " pts</span>" +
+      "<span class='xi-total'>Model total " + view.total.toFixed(1) + " pts" +
+        (view.pointsCost ? " (after −" + view.pointsCost + " transfer hit)" : "") + "</span>" +
       (view.captainForced ? "<span class='pill warn'>Captain forced in — " + esc(view.droppedForCaptain) + " benched</span>" : "") +
       "</div>";
 
