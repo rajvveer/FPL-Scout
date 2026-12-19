@@ -191,20 +191,25 @@
   /* Model total includes the captain bonus: the captain's score
    * counts once in the XI, plus (multiplier - 1) more times —
    * x2 normally, x3 with Triple Captain. */
-  function modelTotal(starters, captainName, captainMultiplier) {
-    var total = starters.reduce(function (sum, r) {
-      return sum + r.xiScore;
-    }, 0);
+  function modelTotal(starters, bench, captainName, captainMultiplier, options) {
+    options = options || {};
+    var total = starters.reduce(function (sum, r) { return sum + r.xiScore; }, 0);
+    var benchTotal = (bench || []).reduce(function (sum, r) { return sum + r.xiScore; }, 0);
     var captain = starters.find(function (r) {
       return r.web_name === captainName;
     });
     var bonus = captain
       ? captain.xiScore * ((captainMultiplier || 2) - 1)
       : 0;
-    return { total: round1(total + bonus), captainBonus: round1(bonus) };
+    return {
+      total: round1(total + bonus + (options.benchBoost ? benchTotal : 0)),
+      captainBonus: round1(bonus),
+      benchTotal: round1(benchTotal),
+      benchBoost: Boolean(options.benchBoost)
+    };
   }
 
-  function pickXI(rows, scout, captainName, captainMultiplier) {
+  function pickXI(rows, scout, captainName, captainMultiplier, options) {
     var annotated = annotateRows(rows, scout);
     var byPos = { GK: [], DEF: [], MID: [], FWD: [] };
     annotated.forEach(function (r) {
@@ -288,7 +293,9 @@
       }
     }
 
-    var modelled = modelTotal(starters, captainName, captainMultiplier);
+    var modelled = modelTotal(
+      starters, bench, captainName, captainMultiplier, options
+    );
     return {
       formation: formationLabel(best.counts),
       counts: best.counts,
@@ -297,6 +304,8 @@
       total: modelled.total,
       captainBonus: modelled.captainBonus,
       captainMultiplier: captainMultiplier || 2,
+      benchTotal: modelled.benchTotal,
+      benchBoost: modelled.benchBoost,
       captainName: captainName || null,
       captainForced: captainForced,
       droppedForCaptain: droppedForCaptain,
@@ -359,8 +368,10 @@
     });
     var modelled = modelTotal(
       starters,
+      bench,
       captainName || pick.captainName,
-      pick.captainMultiplier
+      pick.captainMultiplier,
+      { benchBoost: pick.benchBoost }
     );
     return {
       formation: formationLabel(countsOf(starters)),
@@ -370,6 +381,8 @@
       total: modelled.total,
       captainBonus: modelled.captainBonus,
       captainMultiplier: pick.captainMultiplier || 2,
+      benchTotal: modelled.benchTotal,
+      benchBoost: modelled.benchBoost,
       captainName: pick.captainName,
       captainForced: pick.captainForced,
       droppedForCaptain: pick.droppedForCaptain,

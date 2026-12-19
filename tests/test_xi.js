@@ -392,5 +392,34 @@ test("model total adds the captain bonus, tripled with the chip", function () {
   assertEqual(swapped.total, triple.total, "bonus survives XI overrides");
 });
 
+test("bench boost adds all four bench scores to the model total", function () {
+  var plain = XI.pickXI(gw13Squad(), [], "Wirtz", 2);
+  var boosted = XI.pickXI(gw13Squad(), [], "Wirtz", 2, { benchBoost: true });
+  assertEqual(boosted.benchBoost, true);
+  assert(boosted.benchTotal > 0, "bench has a score");
+  assertEqual(
+    Math.round((boosted.total - plain.total) * 10) / 10,
+    boosted.benchTotal
+  );
+  // Same XI either way, and swaps keep the bench in the total.
+  assertEqual(names(boosted.starters).join(","), names(plain.starters).join(","));
+  var swapped = XI.applyXiOverrides(boosted, [], "Wirtz");
+  assertEqual(swapped.total, boosted.total);
+  assertEqual(swapped.benchBoost, true);
+});
+
+test("triple captain bonus is twice the captain score on top of the XI", function () {
+  var normal = XI.pickXI(gw13Squad(), [], "Wirtz", 2);
+  var triple = XI.pickXI(gw13Squad(), [], "Wirtz", 3);
+  var wirtz = normal.starters.find(function (r) { return r.web_name === "Wirtz"; });
+  assertEqual(normal.captainBonus, wirtz.xiScore);
+  assertEqual(triple.captainBonus, Math.round(wirtz.xiScore * 2 * 10) / 10);
+  assertEqual(
+    Math.round((triple.total - normal.total) * 10) / 10,
+    wirtz.xiScore
+  );
+});
+
+
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);

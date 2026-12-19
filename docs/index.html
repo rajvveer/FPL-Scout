@@ -943,7 +943,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var el = document.getElementById("xi");
     document.getElementById("xi-tag").textContent = gw;
     var captainName = v.captain ? v.captain.name : null;
-    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier);
+    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier, { benchBoost: v.benchBoost });
     if (!pick) {
       el.innerHTML = "<p class='muted'>Not enough players in the squad to pick a team.</p>";
       return;
@@ -1012,7 +1012,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
         list.map(function (r) { return xiRow(r, { swap: true }); }).join("") + "</div>";
     }).join("");
 
-    var benchHtml = "<div class='pos-group'><h3>Bench — auto-sub order</h3>" +
+    var benchHtml = "<div class='pos-group'><h3>" + (view.benchBoost ? "Bench — Bench Boost, all score (" + view.benchTotal.toFixed(1) + " pts)" : "Bench — auto-sub order") + "</h3>" +
       view.bench.map(function (r, i) { return xiRow(r, { subNum: i + 1 }); }).join("") + "</div>";
 
     var changesHtml = "";

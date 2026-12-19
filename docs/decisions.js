@@ -417,6 +417,7 @@
       captainIsOverride: isOverride,
       captainTripled: tripled,
       captainMultiplier: tripled ? 3 : 2,
+      benchBoost: d.chipsUsed.indexOf("bench_boost") !== -1,
       captainAlts: captainList.filter(function (c) {
         return !captain || c.name !== captain.name;
       }),
