@@ -28,6 +28,10 @@ function assertIncludes(html, needle) {
     "expected " + JSON.stringify(needle) + " in " + JSON.stringify(html));
 }
 
+function assertEqual(a, b) {
+  assert(a === b, "expected " + JSON.stringify(b) + ", got " + JSON.stringify(a));
+}
+
 function assertNotIncludes(html, needle) {
   assert(html.indexOf(needle) === -1,
     "did not expect " + JSON.stringify(needle) + " in " + JSON.stringify(html));
@@ -92,6 +96,94 @@ test("names and reasons are escaped", function () {
   assertIncludes(html, "O'Nien &lt;b&gt;");
   assertIncludes(html, "form &amp; fixtures");
   assertNotIncludes(html, "<b> — takes");
+});
+
+/* No rendered hero may ever carry a missing field literally, or a
+ * separator with nothing after it. */
+function assertClean(html) {
+  ["null", "undefined", "NaN", "· </", "· <", ", </", "( )", "()",
+   "<div class='reason'></div>", "<div class='captain-name'></div>"]
+    .forEach(function (bad) { assertNotIncludes(html, bad); });
+}
+
+test("no captain says so instead of leaving an empty hero", function () {
+  [null, undefined, {}, { name: null }, { name: "" }, { name: "  " },
+   { name: "·" }, { score: 9.4, reason: "form" }].forEach(function (captain) {
+    var html = C.captainHeroHtml(
+      view({ captain: captain, captainAlts: [] }), captainData());
+    assertIncludes(html, "No captain pick available yet.");
+    assertNotIncludes(html, "captain-hero");
+    assertClean(html);
+  });
+  var html = C.captainHeroHtml(null, captainData());
+  assertIncludes(html, "No captain pick available yet.");
+  assertClean(html);
+});
+
+test("a captain with no score yet shows a placeholder, not null", function () {
+  [null, undefined, NaN, Infinity, "14.3"].forEach(function (score) {
+    var html = C.captainHeroHtml(view({
+      captain: { name: "Barry", score: score, reason: "Your pick" },
+      captainIsOverride: true,
+      captainTripled: true,
+      viceCaptain: null,
+      captainAlts: [],
+    }), captainData());
+    assertIncludes(html, "Captain score —");
+    assertIncludes(html, "★ Captain · Your pick · Triple Captain ×2</span>");
+    assertClean(html);
+  });
+  assertEqual(C.formatScore(0), "0");
+  assertEqual(C.formatScore(null), "—");
+});
+
+
+test("a missing or separator-only reason leaves no empty line", function () {
+  [null, undefined, "", "   ", "—", " · "].forEach(function (reason) {
+    var html = C.captainHeroHtml(view({
+      captain: { name: "Wirtz", score: 14.3, reason: reason },
+      viceCaptain: null,
+      captainAlts: [],
+    }), captainData());
+    assertNotIncludes(html, "<div class='reason'>");
+    assertClean(html);
+  });
+  var html = C.captainHeroHtml(view({
+    captain: { name: "Wirtz", score: 14.3, reason: "form 9.0 · " },
+    viceCaptain: null,
+    captainAlts: [],
+  }), captainData());
+  assertIncludes(html, "<div class='reason'>form 9.0</div>");
+});
+
+test("a vice with no name is left out; no multiplier, no ×undefined", function () {
+  [null, undefined, {}, { name: null, multiplier: 2 },
+   { name: "", multiplier: 2 }].forEach(function (viceCaptain) {
+    var html = C.captainHeroHtml(
+      view({ viceCaptain: viceCaptain, captainAlts: [] }), captainData());
+    assertNotIncludes(html, "Vice-captain:");
+    assertClean(html);
+  });
+  [undefined, null, NaN, 0, "2"].forEach(function (multiplier) {
+    var html = C.captainHeroHtml(view({
+      viceCaptain: { name: "Van Hecke", multiplier: multiplier },
+      captainAlts: [],
+    }), captainData());
+    assertIncludes(html,
+      "Vice-captain: <b>Van Hecke</b> — takes the armband if the captain plays no minutes.");
+    assertClean(html);
+  });
+});
+
+test("a vice without a captain is still named", function () {
+  var html = C.captainHeroHtml(view({
+    captain: null,
+    captainAlts: [],
+    viceCaptain: { name: "Van Hecke", multiplier: 3 },
+  }), captainData());
+  assertIncludes(html, "No captain pick available yet.");
+  assertIncludes(html, "Vice-captain: <b>Van Hecke</b> — takes the ×3");
+  assertClean(html);
 });
 
 console.log("\n" + passes + " passed, " + failures + " failed");
