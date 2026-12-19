@@ -54,6 +54,7 @@
       rolled: false,
       chipsUsed: [], // this week's chips, subset of CHIPS
       captain: null, // web_name override, or null for the scout's pick
+      viceCaptain: null, // web_name override, or null for the default vice
       xi: [], // Starting XI swaps: {out, outTeam, in, inTeam}
     };
   }
@@ -100,6 +101,9 @@
     }
     if (typeof raw.captain === "string" && raw.captain) {
       d.captain = raw.captain;
+    }
+    if (typeof raw.viceCaptain === "string" && raw.viceCaptain) {
+      d.viceCaptain = raw.viceCaptain;
     }
     if (Array.isArray(raw.xi)) {
       d.xi = raw.xi.filter(isWellFormedXiSwap).map(clone);
@@ -388,6 +392,33 @@
       captain = clone(captainList[0]);
     }
     var tripled = d.chipsUsed.indexOf("triple_captain") !== -1;
+
+    /* Vice-captain: your override, else the squad's vice from the
+     * API picks, else the scout's next captain pick. The vice
+     * takes the multiplier (x2, or x3 on Triple Captain) only if
+     * the captain plays no minutes. */
+    var viceCaptain = null;
+    var viceIsOverride = false;
+    var captainName = captain ? captain.name : null;
+    var viceName = null;
+    if (d.viceCaptain && d.viceCaptain !== captainName && inSquad(d.viceCaptain)) {
+      viceName = d.viceCaptain;
+      viceIsOverride = true;
+    } else {
+      var apiVice = rows.find(function (r) {
+        return r.is_vice_captain && r.web_name !== captainName;
+      });
+      var alt = captainList.find(function (c) { return c.name !== captainName; });
+      viceName = apiVice ? apiVice.web_name : (alt ? alt.name : null);
+    }
+    if (viceName) {
+      var viceKnown = captainList.find(function (c) { return c.name === viceName; });
+      viceCaptain = {
+        name: viceName,
+        score: viceKnown ? viceKnown.score : null,
+        multiplier: tripled ? 3 : 2,
+      };
+    }
     if (captain && captain.score != null && tripled) {
       captain.score = round1(captain.score * 3);
     }
@@ -418,6 +449,8 @@
       captainTripled: tripled,
       captainMultiplier: tripled ? 3 : 2,
       benchBoost: d.chipsUsed.indexOf("bench_boost") !== -1,
+      viceCaptain: viceCaptain,
+      viceCaptainIsOverride: viceIsOverride,
       captainAlts: captainList.filter(function (c) {
         return !captain || c.name !== captain.name;
       }),

@@ -195,8 +195,9 @@
     options = options || {};
     var total = starters.reduce(function (sum, r) { return sum + r.xiScore; }, 0);
     var benchTotal = (bench || []).reduce(function (sum, r) { return sum + r.xiScore; }, 0);
+    var armbandName = (options.captainMinutes === 0 && options.viceName) ? options.viceName : captainName;
     var captain = starters.find(function (r) {
-      return r.web_name === captainName;
+      return r.web_name === armbandName;
     });
     var bonus = captain
       ? captain.xiScore * ((captainMultiplier || 2) - 1)
@@ -205,7 +206,9 @@
       total: round1(total + bonus + (options.benchBoost ? benchTotal : 0)),
       captainBonus: round1(bonus),
       benchTotal: round1(benchTotal),
-      benchBoost: Boolean(options.benchBoost)
+      benchBoost: Boolean(options.benchBoost),
+      viceName: options.viceName || null,
+      armbandName: armbandName
     };
   }
 
@@ -293,6 +296,34 @@
       }
     }
 
+    /* The vice-captain must start too — they are the armband
+     * fallback if the captain plays no minutes. */
+    var viceName = options && options.viceName;
+    if (viceName && viceName !== captainName) {
+      var viceRow = annotated.find(function (r) {
+        return r.web_name === viceName;
+      });
+      var starterNames = {};
+      starters.forEach(function (r) { starterNames[keyOf(r)] = true; });
+      if (viceRow && !starterNames[keyOf(viceRow)]) {
+        var viceSamePos = starters
+          .filter(function (r) {
+            return r.position === viceRow.position &&
+              r.web_name !== captainName;
+          })
+          .sort(function (a, b) { return a.xiScore - b.xiScore; });
+        var viceDrop = viceSamePos[0];
+        if (viceDrop) {
+          starters = starters.map(function (r) {
+            return keyOf(r) === keyOf(viceDrop) ? viceRow : r;
+          });
+          bench = sortByScoreDesc(bench
+            .filter(function (r) { return keyOf(r) !== keyOf(viceRow); })
+            .concat([viceDrop]));
+        }
+      }
+    }
+
     var modelled = modelTotal(
       starters, bench, captainName, captainMultiplier, options
     );
@@ -306,6 +337,8 @@
       captainMultiplier: captainMultiplier || 2,
       benchTotal: modelled.benchTotal,
       benchBoost: modelled.benchBoost,
+      viceName: modelled.viceName,
+      armbandName: modelled.armbandName,
       captainName: captainName || null,
       captainForced: captainForced,
       droppedForCaptain: droppedForCaptain,
@@ -335,7 +368,7 @@
    * captain can never be swapped out — change the captain in
    * My week instead. Anything that no longer applies (a player
    * transferred out, say) is dropped and counted as ignored. */
-  function applyXiOverrides(pick, overrides, captainName) {
+  function applyXiOverrides(pick, overrides, captainName, viceName) {
     var starters = pick.starters.slice();
     var bench = pick.bench.slice();
     var applied = [];
@@ -355,6 +388,11 @@
         ignored += 1;
         return;
       }
+      var protectedVice = viceName || pick.viceName;
+      if (protectedVice && starters[outIdx].web_name === protectedVice) {
+        ignored += 1;
+        return;
+      }
       var next = starters.slice();
       next[outIdx] = bench[inIdx];
       if (!isLegalFormation(countsOf(next))) {
@@ -371,7 +409,7 @@
       bench,
       captainName || pick.captainName,
       pick.captainMultiplier,
-      { benchBoost: pick.benchBoost }
+      { benchBoost: pick.benchBoost, viceName: viceName || pick.viceName }
     );
     return {
       formation: formationLabel(countsOf(starters)),
@@ -383,6 +421,8 @@
       captainMultiplier: pick.captainMultiplier || 2,
       benchTotal: modelled.benchTotal,
       benchBoost: modelled.benchBoost,
+      viceName: modelled.viceName,
+      armbandName: modelled.armbandName,
       captainName: pick.captainName,
       captainForced: pick.captainForced,
       droppedForCaptain: pick.droppedForCaptain,
@@ -393,8 +433,10 @@
 
   /* Bench players who can swap in for one starter while keeping
    * the formation legal. Same-position swaps always qualify. */
-  function eligibleSwaps(pick, starterRow, captainName) {
+  function eligibleSwaps(pick, starterRow, captainName, viceName) {
     if (captainName && starterRow.web_name === captainName) return [];
+    var protectedVice = viceName || pick.viceName;
+    if (protectedVice && starterRow.web_name === protectedVice) return [];
     return pick.bench.filter(function (candidate) {
       if (candidate.position === starterRow.position) return true;
       var next = pick.starters.map(function (r) {

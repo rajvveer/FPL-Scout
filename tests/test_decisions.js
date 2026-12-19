@@ -461,11 +461,31 @@ test("serialise produces the documented JSON shape for the future repo file", fu
   var d = D.emptyDecisions(13);
   d.transfers.push(transfer(row(baseData(), "Haaland"), { name: "Barry", team: "EVE", position: "FWD", price: 5.7 }));
   var parsed = JSON.parse(D.createStore(D.memoryBackend()).serialise(d));
-  assertDeepEqual(Object.keys(parsed).sort(), ["captain", "chipsUsed", "gameweek", "rolled", "transfers", "version", "xi"]);
+  assertDeepEqual(Object.keys(parsed).sort(), ["captain", "chipsUsed", "gameweek", "rolled", "transfers", "version", "viceCaptain", "xi"]);
   assertEqual(parsed.version, 1);
   assertEqual(parsed.gameweek, 13);
   assertEqual(parsed.transfers[0].out, "Haaland");
 });
+
+test("vice-captain defaults to the next pick and takes the multiplier", function () {
+  var data = baseData();
+  var view = D.applyDecisions(data, D.emptyDecisions(13));
+  assert(view.viceCaptain, "a vice is picked");
+  assert(view.viceCaptain.name !== view.captain.name, "vice is not the captain");
+  assertEqual(view.viceCaptain.multiplier, 2);
+  var d = D.emptyDecisions(13);
+  d.viceCaptain = "Rogers";
+  d.chipsUsed = ["triple_captain"];
+  view = D.applyDecisions(data, d);
+  assertEqual(view.viceCaptain.name, "Rogers");
+  assertEqual(view.viceCaptainIsOverride, true);
+  assertEqual(view.viceCaptain.multiplier, 3);
+  // Vice override equal to the captain is ignored, not doubled up.
+  d.captain = "Rogers";
+  view = D.applyDecisions(data, d);
+  assert(view.viceCaptain.name !== "Rogers", "captain cannot also be vice");
+});
+
 
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);

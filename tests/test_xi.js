@@ -421,5 +421,29 @@ test("triple captain bonus is twice the captain score on top of the XI", functio
 });
 
 
+test("vice-captain takes the multiplier only if the captain plays no minutes", function () {
+  var rows = gw13Squad();
+  var normal = XI.pickXI(rows, [], "Wirtz", 3, { viceName: "Evanilson" });
+  assertEqual(normal.armbandName, "Wirtz");
+  var wirtz = normal.starters.find(function (r) { return r.web_name === "Wirtz"; });
+  assertEqual(normal.captainBonus, Math.round(wirtz.xiScore * 2 * 10) / 10);
+  var fallback = XI.pickXI(rows, [], "Wirtz", 3, { viceName: "Evanilson", captainMinutes: 0 });
+  assertEqual(fallback.armbandName, "Evanilson");
+  var evanilson = fallback.starters.find(function (r) { return r.web_name === "Evanilson"; });
+  assert(evanilson, "vice starts");
+  assertEqual(fallback.captainBonus, Math.round(evanilson.xiScore * 2 * 10) / 10);
+  // Vice cannot be swapped out, and no swaps are offered for them.
+  assertEqual(XI.eligibleSwaps(normal, evanilson, "Wirtz", "Evanilson").length, 0);
+  var benchFwd = normal.bench.find(function (r) { return r.position === "FWD"; });
+  if (benchFwd) {
+    var swapped = XI.applyXiOverrides(normal, [
+      { out: "Evanilson", outTeam: "BOU", in: benchFwd.web_name, inTeam: benchFwd.team_short },
+    ], "Wirtz", "Evanilson");
+    assertEqual(swapped.applied.length, 0);
+    assert(names(swapped.starters).indexOf("Evanilson") !== -1, "vice stays");
+  }
+});
+
+
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);

@@ -624,7 +624,9 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       capHtml += "<div class='captain-hero'><span class='captain-star'>" + tags + "</span>" +
         "<div class='captain-name'>" + esc(top.name) + "</div>" +
         "<div class='captain-score'>Captain score " + (top.score != null ? top.score : "—") + "</div>" +
-        "<div class='reason'>" + esc(top.reason) + "</div></div>";
+        "<div class='reason'>" + esc(top.reason) + "</div>" +
+        (v.viceCaptain ? "<div class='reason'>Vice-captain: <b>" + esc(v.viceCaptain.name) + "</b> — takes the ×" + v.viceCaptain.multiplier + " if the captain plays no minutes.</div>" : "") +
+        "</div>";
       capHtml += v.captainAlts.map(function (c) {
         var rank = 0;
         viewData.captain.squad.forEach(function (s, i) { if (s.name === c.name) rank = i + 1; });
@@ -771,6 +773,12 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
           esc(r.web_name) + " (" + esc(r.team_short) + ", " + esc(r.position) + ")</option>";
       }).join("");
 
+    var viceOpts = "<option value=''>Default vice" + (v.viceCaptain && !v.viceCaptainIsOverride ? " (" + esc(v.viceCaptain.name) + ")" : "") + "</option>" +
+      v.squadRows.filter(function (r) { return !v.captain || r.web_name !== v.captain.name; }).map(function (r) {
+        return "<option value='" + esc(r.web_name) + "'" + (d.viceCaptain === r.web_name ? " selected" : "") + ">" +
+          esc(r.web_name) + " (" + esc(r.team_short) + ", " + esc(r.position) + ")</option>";
+      }).join("");
+
     var entries = "";
     d.transfers.forEach(function (t, i) {
       entries += "<div class='mw-decision'><div class='body'><b>" + esc(t.out) + " (" + esc(t.outTeam) + ") → " +
@@ -796,7 +804,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
         "<div class='sub'>Your pick" + (v.captainTripled ? " · Triple Captain triples the score" : "") + "</div></div>" +
         "<button class='mw-x' data-remove-captain='1' aria-label='Remove captain pick'>×</button></div>";
     }
-    var hasAny = d.transfers.length || d.rolled || d.chipsUsed.length || d.captain;
+    var hasAny = d.transfers.length || d.rolled || d.chipsUsed.length || d.captain || d.viceCaptain;
     var listHtml = hasAny
       ? entries
       : "<p class='muted'>Nothing recorded yet this week. Add a transfer, roll, use a chip or pick a captain above.</p>";
@@ -817,6 +825,8 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       "<div class='mw-msg' id='mw-chip-msg'></div></div>" +
       "<div class='card'><div class='mw-field'><label for='mw-captain'>Captain</label>" +
       "<select class='mw-select' id='mw-captain'>" + capOpts + "</select></div>" +
+      "<div class='mw-field'><label for='mw-vice'>Vice-captain</label>" +
+      "<select class='mw-select' id='mw-vice'>" + viceOpts + "</select></div>" +
       (v.captainTripled && v.captain ? "<div class='reason'>Triple Captain triples " + esc(v.captain.name) + "'s score to " + v.captain.score + ".</div>" : "") +
       "</div>" +
       "<div class='card'><b>This week's decisions</b>" + listHtml +
@@ -898,6 +908,11 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       next.captain = e.target.value || null;
       save(next);
     });
+    document.getElementById("mw-vice").addEventListener("change", function (e) {
+      var next = JSON.parse(JSON.stringify(decisions));
+      next.viceCaptain = e.target.value || null;
+      save(next);
+    });
     document.querySelectorAll("#myweek [data-remove-transfer]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var next = JSON.parse(JSON.stringify(decisions));
@@ -943,12 +958,13 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var el = document.getElementById("xi");
     document.getElementById("xi-tag").textContent = gw;
     var captainName = v.captain ? v.captain.name : null;
-    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier, { benchBoost: v.benchBoost });
+    var viceName = v.viceCaptain ? v.viceCaptain.name : null;
+    var pick = FplXI.pickXI(v.squadRows, viewData.scout, captainName, v.captainMultiplier, { benchBoost: v.benchBoost, viceName: viceName });
     if (!pick) {
       el.innerHTML = "<p class='muted'>Not enough players in the squad to pick a team.</p>";
       return;
     }
-    var view = FplXI.applyXiOverrides(pick, decisions.xi, captainName);
+    var view = FplXI.applyXiOverrides(pick, decisions.xi, captainName, viceName);
     var pickedIn = {};
     var benchedByYou = {};
     view.applied.forEach(function (s) {
@@ -960,6 +976,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       opts = opts || {};
       var tags = "";
       if (captainName && r.web_name === captainName) tags += "<span class='pill captain'>★ Captain</span>";
+      if (viceName && r.web_name === viceName) tags += "<span class='pill info'>Vice</span>";
       if (pickedIn[r.web_name + "|" + r.team_short]) tags += "<span class='pill your-pick'>Your pick</span>";
       if (benchedByYou[r.web_name + "|" + r.team_short]) tags += "<span class='pill info'>Benched by you</span>";
       if (r.isNew) tags += "<span class='pill new'>NEW</span>";
@@ -969,10 +986,11 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       if (opts.swap) {
         var key = r.web_name + "|" + r.team_short;
         var isCaptainRow = captainName && r.web_name === captainName;
-        if (isCaptainRow) {
-          swapHtml = "<div class='reason'>Captain — change the armband in My week instead.</div>";
+        var isViceRow = viceName && r.web_name === viceName;
+        if (isCaptainRow || isViceRow) {
+          swapHtml = "<div class='reason'>" + (isCaptainRow ? "Captain" : "Vice-captain") + " — change the armband in My week instead.</div>";
         } else if (xiSwapFor === key) {
-          var options = FplXI.eligibleSwaps(view, r, captainName).map(function (c) {
+          var options = FplXI.eligibleSwaps(view, r, captainName, viceName).map(function (c) {
             return "<option value='" + esc(c.web_name + "|" + c.team_short) + "'>" +
               esc(c.web_name) + " (" + esc(c.team_short) + ", " + esc(c.position) + ") — " + c.xiScore.toFixed(1) + "</option>";
           }).join("");
