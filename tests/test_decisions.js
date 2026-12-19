@@ -222,6 +222,40 @@ test("chip state labels used-earlier, used-this-week and available", function ()
   assertEqual(D.chipState(data.team.chips, d, "bench_boost").state, "used-this-week");
 });
 
+test("second chip set unlocks in GW20, first set expires after GW19", function () {
+  var used = { wildcard: "used GW6", free_hit: "used GW4", bench_boost: "used GW9", triple_captain: "used GW10" };
+  D.CHIPS.forEach(function (chip) {
+    assertEqual(D.canUseChip(used, D.emptyDecisions(19), chip).ok, false, chip + " GW19");
+    assertEqual(D.canUseChip(used, D.emptyDecisions(20), chip).ok, true, chip + " GW20");
+    assertEqual(D.chipState(used, D.emptyDecisions(20), chip).state, "available", chip);
+  });
+  assert(D.chipState(used, D.emptyDecisions(20), "wildcard").note.indexOf("2nd set") !== -1);
+  // A chip used in the second set stays used for the rest of the season.
+  var second = { wildcard: "used GW21" };
+  assertEqual(D.canUseChip(second, D.emptyDecisions(22), "wildcard").ok, false);
+  assertEqual(D.canUseChip(second, D.emptyDecisions(38), "wildcard").ok, false);
+  // Unused first-set chips do not stack: still one of each in GW20.
+  assertEqual(D.chipState({}, D.emptyDecisions(20), "wildcard").note, "2nd set");
+});
+
+test("free hits cannot be played in consecutive gameweeks", function () {
+  var fh19 = { free_hit: "used GW19" };
+  var check = D.canUseChip(fh19, D.emptyDecisions(20), "free_hit");
+  assertEqual(check.ok, false);
+  assert(check.reason.indexOf("consecutive") !== -1, check.reason);
+  assertEqual(D.canUseChip(fh19, D.emptyDecisions(21), "free_hit").ok, true);
+  // Same-half repeat is blocked as already used, not just consecutive.
+  assertEqual(D.canUseChip({ free_hit: "used GW4" }, D.emptyDecisions(6), "free_hit").ok, false);
+});
+
+test("wildcard and free hit cannot be played in GW1", function () {
+  assertEqual(D.canUseChip({}, D.emptyDecisions(1), "wildcard").ok, false);
+  assertEqual(D.canUseChip({}, D.emptyDecisions(1), "free_hit").ok, false);
+  assertEqual(D.canUseChip({}, D.emptyDecisions(1), "bench_boost").ok, true);
+  assertEqual(D.canUseChip({}, D.emptyDecisions(1), "triple_captain").ok, true);
+  assertEqual(D.canUseChip({}, D.emptyDecisions(2), "wildcard").ok, true);
+});
+
 /* --- Transfer validation --- */
 
 test("legal swap passes", function () {

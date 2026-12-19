@@ -564,9 +564,9 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var chipsHtml = FplDecisions.CHIPS.map(function (chip) {
       var st = v.chips[chip];
       var label = FplDecisions.CHIP_LABELS[chip];
-      if (st.state === "used-earlier") return "<span class='pill neutral'>" + esc(label) + " · " + esc(st.note) + "</span>";
+      if (st.state === "used-earlier" || st.state === "blocked") return "<span class='pill neutral'>" + esc(label) + " · " + esc(st.note) + "</span>";
       if (st.state === "used-this-week") return "<span class='pill'>" + esc(label) + " · GW" + v.gameweek + "</span>";
-      return "<span class='pill'>" + esc(label) + "</span>";
+      return "<span class='pill'>" + esc(label) + (st.note ? " · " + esc(st.note) : "") + "</span>";
     }).join("");
     var bankWas = v.bank !== v.bankStart
       ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "";
@@ -758,9 +758,9 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var chipsHtml = "<div class='mw-chips'>" + FplDecisions.CHIPS.map(function (chip) {
       var st = v.chips[chip];
       var label = FplDecisions.CHIP_LABELS[chip];
-      var disabled = st.state === "used-earlier" ? " disabled" : "";
+      var disabled = (st.state === "used-earlier" || st.state === "blocked") ? " disabled" : "";
       var cls = st.state === "used-this-week" ? " this-week" : "";
-      var note = st.state === "used-earlier" ? esc(st.note) : (st.state === "used-this-week" ? "Used this week — tap to undo" : "Available");
+      var note = (st.state === "used-earlier" || st.state === "blocked") ? esc(st.note) : (st.state === "used-this-week" ? "Used this week — tap to undo" : (st.note || "Available"));
       return "<button class='mw-chip" + cls + "' data-chip='" + chip + "'" + disabled + ">" +
         esc(label) + "<span class='note'>" + note + "</span></button>";
     }).join("") + "</div>";

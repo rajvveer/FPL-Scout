@@ -109,23 +109,56 @@
 
   /* ---------- Chips ---------- */
 
-  /* Chips already used in earlier weeks, from the dashboard data
-   * (data.team.chips: "available" or "used GW6"). */
-  function chipsUsedEarlier(baseChips) {
-    var used = {};
-    CHIPS.forEach(function (chip) {
-      if (baseChips && baseChips[chip] && baseChips[chip] !== "available") {
-        used[chip] = baseChips[chip];
-      }
-    });
-    return used;
+  /* Two sets of chips: the first set must be played by the GW19
+   * deadline and does not carry over; a fresh set unlocks in GW20.
+   * Wildcard and Free Hit cannot be played in GW1, and the two
+   * Free Hits cannot be played in consecutive gameweeks (so a Free
+   * Hit in GW19 blocks the second one in GW20). */
+  var FIRST_SET_LAST_GAMEWEEK = 19;
+
+  /* The gameweek a chip was last used, parsed from the dashboard
+   * data (data.team.chips: "available", "used GW6", or
+   * "available — 2nd set (1st used GW6)"). Null when never used. */
+  function chipUsedEvent(baseChips, chip) {
+    var text = baseChips && baseChips[chip];
+    if (!text) return null;
+    var match = /GW(\d+)/.exec(String(text));
+    return match ? parseInt(match[1], 10) : null;
   }
 
   function chipState(baseChips, decisions, chip) {
-    var earlier = chipsUsedEarlier(baseChips);
-    if (earlier[chip]) return { state: "used-earlier", note: earlier[chip] };
+    var gameweek = decisions.gameweek;
     if (decisions.chipsUsed.indexOf(chip) !== -1) {
-      return { state: "used-this-week", note: "Used GW" + decisions.gameweek };
+      return { state: "used-this-week", note: "Used GW" + gameweek };
+    }
+    if (gameweek <= 1 && (chip === "wildcard" || chip === "free_hit")) {
+      return {
+        state: "blocked",
+        note: CHIP_LABELS[chip] + " cannot be played in Gameweek 1",
+      };
+    }
+    var usedEvent = chipUsedEvent(baseChips, chip);
+    if (usedEvent != null) {
+      var usedInFirstSet = usedEvent <= FIRST_SET_LAST_GAMEWEEK;
+      var inSecondSet = gameweek > FIRST_SET_LAST_GAMEWEEK;
+      if (chip === "free_hit" && usedEvent === gameweek - 1) {
+        return {
+          state: "blocked",
+          note:
+            "Free Hit used GW" + usedEvent +
+            " — cannot be played in consecutive gameweeks",
+        };
+      }
+      if (usedInFirstSet && inSecondSet) {
+        return {
+          state: "available",
+          note: "2nd set — 1st used GW" + usedEvent,
+        };
+      }
+      return { state: "used-earlier", note: "used GW" + usedEvent };
+    }
+    if (gameweek > FIRST_SET_LAST_GAMEWEEK) {
+      return { state: "available", note: "2nd set" };
     }
     return { state: "available", note: "" };
   }
@@ -134,7 +167,11 @@
     if (CHIPS.indexOf(chip) === -1) {
       return { ok: false, reason: "Unknown chip." };
     }
-    if (chipState(baseChips, decisions, chip).state !== "available") {
+    var state = chipState(baseChips, decisions, chip);
+    if (state.state === "blocked") {
+      return { ok: false, reason: state.note + "." };
+    }
+    if (state.state !== "available") {
       return { ok: false, reason: CHIP_LABELS[chip] + " is already used." };
     }
     if (decisions.chipsUsed.length > 0) {
@@ -476,6 +513,8 @@
     VERSION: VERSION,
     CHIPS: CHIPS,
     CHIP_LABELS: CHIP_LABELS,
+    FIRST_SET_LAST_GAMEWEEK: FIRST_SET_LAST_GAMEWEEK,
+    chipUsedEvent: chipUsedEvent,
     MAX_BANKED_TRANSFERS: MAX_BANKED_TRANSFERS,
     POINTS_PER_EXTRA_TRANSFER: POINTS_PER_EXTRA_TRANSFER,
     emptyDecisions: emptyDecisions,
