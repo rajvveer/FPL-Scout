@@ -490,3 +490,27 @@ test("vice-captain defaults to the next pick and takes the multiplier", function
 
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);
+
+test("at most 20 transfers a gameweek outside wildcard/free hit", function () {
+  var data = baseData({ free_transfers: 5 });
+  var d = D.emptyDecisions(13);
+  for (var i = 0; i < 20; i++) {
+    d.transfers.push(transfer(row(data, "Haaland"),
+      { name: "P" + i, team: "EVE", position: "FWD", price: 5.0 }));
+  }
+  assertEqual(D.canAddTransfer(d).ok, false);
+  assertEqual(D.validateDecisions(
+    JSON.parse(JSON.stringify(d)), 13).transfers.length, 20);
+  d.transfers.push(transfer(row(data, "Haaland"),
+    { name: "P20", team: "EVE", position: "FWD", price: 5.0 }));
+  assertEqual(D.validateDecisions(
+    JSON.parse(JSON.stringify(d)), 13).transfers.length, 20);
+  ["wildcard", "free_hit"].forEach(function (chip) {
+    var c = D.emptyDecisions(13);
+    c.chipsUsed = [chip];
+    c.transfers = d.transfers.slice();
+    assertEqual(D.canAddTransfer(c).ok, true, chip);
+    assertEqual(D.validateDecisions(
+      JSON.parse(JSON.stringify(c)), 13).transfers.length, 21, chip);
+  });
+});

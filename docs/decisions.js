@@ -35,6 +35,7 @@
     triple_captain: "Triple Captain",
   };
   var MAX_PER_CLUB = 3;
+  var MAX_TRANSFERS_PER_GAMEWEEK = 20; /* outside Wildcard/Free Hit */
 
   function round1(x) {
     return Math.round(x * 10) / 10;
@@ -98,6 +99,9 @@
       });
       // One chip per gameweek in FPL.
       d.chipsUsed = d.chipsUsed.slice(0, 1);
+    }
+    if (!transfersAreFree(d)) {
+      d.transfers = d.transfers.slice(0, MAX_TRANSFERS_PER_GAMEWEEK);
     }
     if (typeof raw.captain === "string" && raw.captain) {
       d.captain = raw.captain;
@@ -298,6 +302,19 @@
     return { ok: true, reason: "" };
   }
 
+  /* At most 20 transfers in a gameweek, unless Wildcard/Free Hit
+   * makes them unlimited. */
+  function canAddTransfer(decisions) {
+    if (transfersAreFree(decisions)) return { ok: true, reason: "" };
+    if (decisions.transfers.length >= MAX_TRANSFERS_PER_GAMEWEEK) {
+      return {
+        ok: false,
+        reason: "Maximum 20 transfers in a gameweek outside " +
+          "Wildcard/Free Hit.",
+      };
+    }
+    return { ok: true, reason: "" };
+  }
   function freeTransfersRemaining(base, decisions) {
     var start = base.free_transfers || 0;
     if (transfersAreFree(decisions)) return start;
@@ -566,6 +583,8 @@
     validateTransfer: validateTransfer,
     pointsCost: pointsCost,
     nextTransferCost: nextTransferCost,
+    canAddTransfer: canAddTransfer,
+    MAX_TRANSFERS_PER_GAMEWEEK: MAX_TRANSFERS_PER_GAMEWEEK,
     freeTransfersRemaining: freeTransfersRemaining,
     freeTransfersNextWeek: freeTransfersNextWeek,
     canRoll: canRoll,

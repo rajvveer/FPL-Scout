@@ -700,6 +700,8 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var cand = inCandidates(outRow, v).find(function (c) { return (c.name + "|" + c.team) === inSel.value; });
     if (!outRow || !cand) return;
     var check = FplDecisions.validateTransfer(v.squadRows, v.bank, outRow, cand);
+    var capCheck = FplDecisions.canAddTransfer(decisions);
+    if (!capCheck.ok) check = { ok: false, reasons: [capCheck.reason] };
     var cost = FplDecisions.nextTransferCost(viewData.team, decisions);
     if (!check.ok) {
       msg.textContent = check.reasons.join(" ");
@@ -858,6 +860,8 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
         return;
       }
       var check = FplDecisions.validateTransfer(v.squadRows, v.bank, outRow, cand);
+      var capCheck = FplDecisions.canAddTransfer(decisions);
+      if (!capCheck.ok) check = { ok: false, reasons: [capCheck.reason] };
       if (!check.ok) {
         msg.textContent = check.reasons.join(" ");
         msg.className = "mw-msg err";
