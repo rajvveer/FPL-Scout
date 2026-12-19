@@ -186,5 +186,76 @@ test("a vice without a captain is still named", function () {
   assertClean(html);
 });
 
+test("alternates with missing fields drop out or show placeholders", function () {
+  var html = C.captainHeroHtml(view({
+    captainAlts: [
+      null,
+      undefined,
+      {},
+      { name: null, score: 9.4 },
+      { name: "Van Hecke" },
+      { name: "N.Jackson", score: null, reason: null },
+      { name: "Rogers", score: NaN, reason: " · " },
+    ],
+  }), captainData());
+  assertIncludes(html, "<span class='name'>Van Hecke</span><span class='score'>—</span>");
+  assertIncludes(html, "<span class='name'>N.Jackson</span><span class='score'>—</span>");
+  assertIncludes(html, "<span class='name'>Rogers</span><span class='score'>—</span>");
+  assertEqual((html.match(/captain-alt/g) || []).length, 3);
+  assertClean(html);
+});
+
+test("missing alternates, squad or captain data never throw", function () {
+  [null, undefined, "Wirtz", 3].forEach(function (captainAlts) {
+    var html = C.captainHeroHtml(view({ captainAlts: captainAlts }), captainData());
+    assertNotIncludes(html, "captain-alt");
+    assertClean(html);
+  });
+  [null, undefined, {}, { squad: null, pool: null },
+   { squad: [null, { name: "Van Hecke" }], pool: "Wirtz" }].forEach(function (data) {
+    var html = C.captainHeroHtml(view(), data);
+    assertIncludes(html, "<div class='captain-name'>Wirtz</div>");
+    assertClean(html);
+  });
+  // No squad to rank against: the rank is a dash, not a guess.
+  var html = C.captainHeroHtml(view(), { pool: [] });
+  assertIncludes(html, "<span class='rank'>–</span>");
+  assertClean(html);
+});
+
+test("alternates still show when there is no captain", function () {
+  var html = C.captainHeroHtml(view({ captain: null }), captainData());
+  assertIncludes(html, "No captain pick available yet.");
+  assertIncludes(html, "<span class='name'>Van Hecke</span>");
+  assertClean(html);
+});
+
+test("an empty wider pool leaves no label or trailing separator", function () {
+  [[], null, undefined, [null], [{}], [{ name: "" }], [{ score: 12.1 }]]
+    .forEach(function (pool) {
+      var data = captainData();
+      data.pool = pool;
+      var html = C.captainHeroHtml(view({ captainAlts: [] }), data);
+      assertNotIncludes(html, "Wider pool");
+      assertClean(html);
+    });
+});
+
+test("wider pool joins only named picks, brackets only with a score", function () {
+  var data = captainData();
+  data.pool = [
+    { name: "Wirtz", score: 14.3 },
+    null,
+    { name: null, score: 12.1 },
+    { name: "Emegha" },
+    { name: "Gibbs-White", score: null },
+    { name: "Rogers", score: NaN },
+  ];
+  var html = C.captainHeroHtml(view({ captainAlts: [] }), data);
+  assertIncludes(html, "Wider pool: Wirtz (14.3), Emegha, Gibbs-White, Rogers</p>");
+  assertNotIncludes(html, ", ,");
+  assertClean(html);
+});
+
 console.log("\n" + passes + " passed, " + failures + " failed");
 process.exit(failures ? 1 : 0);

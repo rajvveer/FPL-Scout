@@ -68,6 +68,50 @@
     );
   }
 
+  /* The entries in a pick list worth showing, with cleaned names.
+   * A missing list, a null entry or a nameless entry is dropped
+   * rather than rendered as an empty row between separators. */
+  function validPicks(list) {
+    if (!Array.isArray(list)) return [];
+    var picks = [];
+    list.forEach(function (entry) {
+      var name = entry ? cleanText(entry.name) : "";
+      if (name) picks.push({ name: name, score: entry.score, reason: entry.reason });
+    });
+    return picks;
+  }
+
+  function alternatesHtml(view, captainData) {
+    var squad = captainData && Array.isArray(captainData.squad)
+      ? captainData.squad
+      : [];
+    return validPicks(view.captainAlts).map(function (c) {
+      var rank = 0;
+      squad.forEach(function (s, i) {
+        if (!rank && s && cleanText(s.name) === c.name) rank = i + 1;
+      });
+      return (
+        "<div class='captain-alt'><span class='rank'>" + (rank || "–") + "</span>" +
+        "<span class='name'>" + esc(c.name) + "</span>" +
+        "<span class='score'>" + formatScore(c.score) + "</span>" +
+        reasonHtml(c.reason) + "</div>"
+      );
+    }).join("");
+  }
+
+  /* The wider pool line, or "" when the pool has nobody worth
+   * naming — no bare "Wider pool:" label left behind. A pick with
+   * no score is named without empty brackets after it. */
+  function poolHtml(captainData) {
+    var pool = validPicks(captainData && captainData.pool).map(function (c) {
+      var score = formatScore(c.score);
+      return esc(c.name) + (score === "—" ? "" : " (" + score + ")");
+    });
+    return pool.length
+      ? "<p class='muted'>Wider pool: " + pool.join(", ") + "</p>"
+      : "";
+  }
+
   /* view is the derived view from FplDecisions.applyDecisions;
    * captainData is data.captain ({squad, pool}) for the rank
    * numbers and the wider pool line. */
@@ -89,26 +133,11 @@
         reasonHtml(top.reason) +
         viceHtml(view.viceCaptain) +
         "</div>";
-      capHtml += view.captainAlts.map(function (c) {
-        var rank = 0;
-        captainData.squad.forEach(function (s, i) {
-          if (s.name === c.name) rank = i + 1;
-        });
-        return (
-          "<div class='captain-alt'><span class='rank'>" + (rank || "–") + "</span>" +
-          "<span class='name'>" + esc(c.name) + "</span>" +
-          "<span class='score'>" + c.score + "</span>" +
-          "<div class='reason'>" + esc(c.reason) + "</div></div>"
-        );
-      }).join("");
     } else {
       capHtml += "<p class='muted'>No captain pick available yet.</p>" +
         viceHtml(view.viceCaptain);
     }
-    var pool = captainData.pool.map(function (c) {
-      return esc(c.name) + " (" + c.score + ")";
-    }).join(", ");
-    return capHtml + "<p class='muted'>Wider pool: " + pool + "</p>";
+    return capHtml + alternatesHtml(view, captainData) + poolHtml(captainData);
   }
 
   return {
