@@ -570,12 +570,11 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     }).join("");
     var bankWas = v.bank !== v.bankStart
       ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "";
-    var ftWas = v.freeTransfersEnd !== v.freeTransfersStart
-      ? "<span class='was'>" + v.freeTransfersStart + " at the deadline</span>" : "";
+    var ftWas = "<span class='was'>" + v.freeTransfersNextWeek + " next week</span>";
     document.getElementById("stats").innerHTML =
       "<div class='stat'><div class='k'>Squad value</div><div class='v'>" + fmtPrice(v.squadValue) + "</div></div>" +
       "<div class='stat'><div class='k'>Bank</div><div class='v'>" + fmtPrice(v.bank) + bankWas + "</div></div>" +
-      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + v.freeTransfersEnd + ftWas + "</div></div>" +
+      "<div class='stat'><div class='k'>Free transfers left</div><div class='v'>" + v.freeTransfersRemaining + ftWas + "</div></div>" +
       "<div class='stat'><div class='k'>Chips available</div><div class='chip-row'>" + chipsHtml + "</div></div>";
   }
   document.getElementById("team-tag").textContent = "Team data: " + viewData.meta.team_source;
@@ -743,8 +742,10 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var d = v.decisions;
     var summary =
       "<div class='mw-summary'>" +
-      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + v.freeTransfersEnd +
-        (v.freeTransfersEnd !== v.freeTransfersStart ? "<span class='was'>" + v.freeTransfersStart + " at the deadline</span>" : "") + "</div></div>" +
+      "<div class='stat'><div class='k'>Free transfers left</div><div class='v'>" + v.freeTransfersRemaining +
+        "<span class='was'>" + v.freeTransfersStart + " at the deadline</span></div></div>" +
+      "<div class='stat'><div class='k'>Free transfers next week</div><div class='v'>" + v.freeTransfersNextWeek +
+        "<span class='was'>unused roll over, max 5</span></div></div>" +
       "<div class='stat'><div class='k'>Bank</div><div class='v'>" + fmtPrice(v.bank) +
         (v.bank !== v.bankStart ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "") + "</div></div>" +
       "<div class='stat'><div class='k'>Points cost</div><div class='v'>" + (v.pointsCost ? "−" + v.pointsCost + " pts" : "0 pts") + "</div></div>" +
@@ -817,7 +818,7 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       "<select class='mw-select' id='mw-in' disabled><option value=''>Pick a player to sell first</option></select></div>" +
       "<div class='mw-row'><button class='mw-btn' id='mw-add'>Add transfer</button>" +
       "<button class='mw-btn ghost' id='mw-roll'" + (!d.rolled && !v.rollCheck.ok ? " disabled" : "") + ">" +
-      (d.rolled ? "Rolled ✓ — tap to undo" : "Roll the transfer") + "</button></div>" +
+      (d.rolled ? "Rolling ✓ — tap to undo" : "Roll the transfer") + "</button></div>" +
       (!d.rolled && !v.rollCheck.ok && !d.transfers.length
         ? "<div class='mw-msg err'>" + esc(v.rollCheck.reason) + "</div>" : "") +
       "<div class='mw-msg' id='mw-msg'></div></div>" +
@@ -863,7 +864,6 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
         return;
       }
       var next = JSON.parse(JSON.stringify(decisions));
-      next.rolled = false;
       next.transfers.push({
         out: outRow.web_name, outTeam: outRow.team_short,
         in: cand.name, inTeam: cand.team,

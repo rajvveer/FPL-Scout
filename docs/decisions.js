@@ -91,7 +91,7 @@
     if (Array.isArray(raw.transfers)) {
       d.transfers = raw.transfers.filter(isWellFormedTransfer).map(clone);
     }
-    d.rolled = raw.rolled === true && d.transfers.length === 0;
+    d.rolled = raw.rolled === true; /* intent only: unused transfers roll automatically, even after partial use */
     if (Array.isArray(raw.chipsUsed)) {
       d.chipsUsed = raw.chipsUsed.filter(function (c) {
         return CHIPS.indexOf(c) !== -1;
@@ -298,11 +298,17 @@
     return { ok: true, reason: "" };
   }
 
-  function freeTransfersEnd(base, decisions) {
+  function freeTransfersRemaining(base, decisions) {
     var start = base.free_transfers || 0;
     if (transfersAreFree(decisions)) return start;
-    if (decisions.rolled) return Math.min(MAX_BANKED_TRANSFERS, start + 1);
     return Math.max(0, start - decisions.transfers.length);
+  }
+
+  function freeTransfersNextWeek(base, decisions) {
+    var remaining = freeTransfersRemaining(base, decisions);
+    if (transfersAreFree(decisions)) return Math.min(MAX_BANKED_TRANSFERS, remaining + 1);
+    if (decisions.rolled) return Math.min(MAX_BANKED_TRANSFERS, remaining + 1);
+    return Math.min(MAX_BANKED_TRANSFERS, remaining + 1);
   }
 
   /* ---------- Derived view ---------- */
@@ -439,7 +445,8 @@
       squadValue: squadValue,
       totalValue: round1(squadValue + bank),
       freeTransfersStart: base.free_transfers || 0,
-      freeTransfersEnd: freeTransfersEnd(base, d),
+      freeTransfersRemaining: freeTransfersRemaining(base, d),
+      freeTransfersNextWeek: freeTransfersNextWeek(base, d),
       pointsCost: pointsCost(base, d),
       transfersFree: transfersAreFree(d),
       rolled: d.rolled,
@@ -559,7 +566,8 @@
     validateTransfer: validateTransfer,
     pointsCost: pointsCost,
     nextTransferCost: nextTransferCost,
-    freeTransfersEnd: freeTransfersEnd,
+    freeTransfersRemaining: freeTransfersRemaining,
+    freeTransfersNextWeek: freeTransfersNextWeek,
     canRoll: canRoll,
     applyDecisions: applyDecisions,
     storageKey: storageKey,

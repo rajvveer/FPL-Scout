@@ -112,7 +112,7 @@ test("empty week: no cost, bank and captain unchanged", function () {
   var view = D.applyDecisions(data, D.emptyDecisions(13));
   assertEqual(view.pointsCost, 0);
   assertEqual(view.bank, 3.3);
-  assertEqual(view.freeTransfersEnd, 0);
+  assertEqual(view.freeTransfersRemaining, 0);
   assertEqual(view.squadRows.length, 15);
   assertEqual(view.captain.name, "Wirtz");
   assertEqual(view.captain.score, 11.9);
@@ -148,17 +148,17 @@ test("free transfers are spent then stop at zero", function () {
   d.transfers.push(transfer(row(data, "Haaland"), { name: "Barry", team: "EVE", position: "FWD", price: 5.7 }));
   d.transfers.push(transfer(row(data, "Bentley"), { name: "Tzolakis", team: "HUL", position: "GK", price: 4.7 }));
   var view = D.applyDecisions(data, d);
-  assertEqual(view.freeTransfersEnd, 0);
+  assertEqual(view.freeTransfersRemaining, 0);
   assertEqual(view.pointsCost, 0);
 });
 
 /* --- Rolling --- */
 
 test("rolling banks one transfer, capped at five in total", function () {
-  assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 0 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 1);
-  assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 3 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 4);
-  assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 4 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 5);
-  assertEqual(D.freeTransfersEnd(baseData({ free_transfers: 5 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 5);
+  assertEqual(D.freeTransfersNextWeek(baseData({ free_transfers: 0 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 1);
+  assertEqual(D.freeTransfersNextWeek(baseData({ free_transfers: 3 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 4);
+  assertEqual(D.freeTransfersNextWeek(baseData({ free_transfers: 4 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 5);
+  assertEqual(D.freeTransfersNextWeek(baseData({ free_transfers: 5 }).team, { rolled: true, transfers: [], chipsUsed: [] }), 5);
 });
 
 test("rolling at the five-transfer cap banks nothing and is blocked", function () {
@@ -171,12 +171,12 @@ test("rolling at the five-transfer cap banks nothing and is blocked", function (
   assertEqual(view.rollCheck.ok, false);
 });
 
-test("rolling is dropped when a transfer is recorded", function () {
+test("rolling intent is kept when a transfer is recorded", function () {
   var d = D.emptyDecisions(13);
   d.rolled = true;
   d.transfers.push(transfer(row(baseData(), "Haaland"), { name: "Barry", team: "EVE", position: "FWD", price: 5.7 }));
   var clean = D.validateDecisions(d, 13);
-  assertEqual(clean.rolled, false);
+  assertEqual(clean.rolled, true);
   assertEqual(clean.transfers.length, 1);
 });
 
@@ -190,7 +190,7 @@ test("wildcard and free hit make transfers free and preserve banked transfers", 
     d.transfers.push(transfer(row(data, "Haaland"), { name: "Barry", team: "EVE", position: "FWD", price: 5.7 }));
     d.transfers.push(transfer(row(data, "Bentley"), { name: "Tzolakis", team: "HUL", position: "GK", price: 4.7 }));
     assertEqual(D.pointsCost(data.team, d), 0, chip);
-    assertEqual(D.freeTransfersEnd(data.team, d), 2, chip);
+    assertEqual(D.freeTransfersRemaining(data.team, d), 2, chip);
     assertEqual(D.transfersAreFree(d), true, chip);
   });
 });
