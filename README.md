@@ -6,8 +6,6 @@ Fantasy Premier League scout and helper — form, fixtures, value, transfers and
 
 ![FPL Scout demo](docs/demo.gif)
 
-Star the repo if it helped your gameweek.
-
 **Status:** Live data. The refresh is scheduled daily at 07:00 UTC;
 GitHub Actions runs can land later, so check the dashboard's own
 freshness before a deadline.
@@ -182,3 +180,6 @@ node tests/test_foreign.js              # Load-your-team: proxy fetch, foreign t
 - The snapshot squad is from 27 Nov 2026. If the team changes, update `config/team.yaml` or set an entry ID.
 - The "Load my team" box fetches through a small proxy function in this repo (`api/fpl.js`, deployed on Vercel) because the FPL API sends no CORS headers. If that call fails, the page keeps the default team and says so. Forking the repo (see above) is the reliable way to follow your own team daily.
 - The free transfers shown for the live squad are rebuilt from the transfer history, not published directly by the API. The rebuild follows the FPL rules: Gameweek 1 is unlimited setup and banks nothing, unused transfers roll up to five in total, and a Wildcard/Free Hit week retains the available count unchanged for the following week.
+
+
+Star the repo if it helped your gameweek.
