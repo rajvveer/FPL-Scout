@@ -629,12 +629,12 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     }).join("");
     var bankWas = v.bank !== v.bankStart
       ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "";
-    var ftWas = v.freeTransfersEnd !== v.freeTransfersStart
-      ? "<span class='was'>" + v.freeTransfersStart + " at the deadline</span>" : "";
+    var freeTransfersStart = Math.max(0, Math.min(5, Number(v.freeTransfersStart) || 0)); var freeTransfersEnd = Math.max(0, Math.min(5, Number(v.freeTransfersEnd) || 0)); var ftWas = freeTransfersEnd !== freeTransfersStart
+      ? "<span class='was'>" + freeTransfersStart + " at the deadline</span>" : "";
     document.getElementById("stats").innerHTML =
       "<div class='stat'><div class='k'>Squad value</div><div class='v'>" + fmtPrice(v.squadValue) + "</div></div>" +
       "<div class='stat'><div class='k'>Bank</div><div class='v'>" + fmtPrice(v.bank) + bankWas + "</div></div>" +
-      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + v.freeTransfersEnd + ftWas + "</div></div>" +
+      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + freeTransfersEnd + ftWas + "</div></div>" +
       "<div class='stat'><div class='k'>Chips available</div><div class='chip-row'>" + chipsHtml + "</div></div>";
   }
   document.getElementById("team-tag").textContent = "Team data: " + viewData.meta.team_source;
@@ -800,8 +800,8 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var d = v.decisions;
     var summary =
       "<div class='mw-summary'>" +
-      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + v.freeTransfersEnd +
-        (v.freeTransfersEnd !== v.freeTransfersStart ? "<span class='was'>" + v.freeTransfersStart + " at the deadline</span>" : "") + "</div></div>" +
+      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + Math.max(0, Math.min(5, Number(v.freeTransfersEnd) || 0)) +
+        (Math.max(0, Math.min(5, Number(v.freeTransfersEnd) || 0)) !== Math.max(0, Math.min(5, Number(v.freeTransfersStart) || 0)) ? "<span class='was'>" + Math.max(0, Math.min(5, Number(v.freeTransfersStart) || 0)) + " at the deadline</span>" : "") + "</div></div>" +
       "<div class='stat'><div class='k'>Bank</div><div class='v'>" + fmtPrice(v.bank) +
         (v.bank !== v.bankStart ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "") + "</div></div>" +
       "<div class='stat'><div class='k'>Points cost</div><div class='v'>" + (v.pointsCost ? "−" + v.pointsCost + " pts" : "0 pts") + "</div></div>" +
