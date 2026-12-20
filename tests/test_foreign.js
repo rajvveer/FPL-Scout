@@ -350,7 +350,7 @@ function fakeFetchFor(entryId) {
     if (decoded.indexOf("/history/") !== -1) {
       return Promise.resolve(proxyResponse(picks.history));
     }
-    if (decoded.indexOf("/entry/" + entryId + "/") !== -1) {
+    if (decoded.indexOf("entry/" + entryId + "/") !== -1) {
       return Promise.resolve(proxyResponse(picks.entry));
     }
     return Promise.resolve(proxyResponse({ detail: "Not found." }));
