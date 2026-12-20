@@ -322,7 +322,7 @@
 
   /* ---------- My week ---------- */
   .mw-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
-  .mw-summary .stat .v .was { display: block; font-size: 11px; color: var(--faint); font-weight: 600; margin-top: 2px; }
+  .stat .v .was { font-size: 11px; color: var(--faint); font-weight: 600; }
   .mw-form label {
     display: block; font-size: 11px; font-weight: 700; letter-spacing: .1em;
     text-transform: uppercase; color: var(--muted); margin: 0 0 6px;
@@ -540,6 +540,23 @@
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
 function fmtPrice(v) { return "£" + v.toFixed(1) + "m"; }
 
+function statValue(primary, detail) {
+  if (!primary) return detail || "";
+  return primary + (detail ? "<span class='was'> · " + detail + "</span>" : "");
+}
+
+function bankValue(v) {
+  return statValue(Number.isFinite(v.bank) ? fmtPrice(v.bank) : "",
+    Number.isFinite(v.bankStart) && v.bank !== v.bankStart ? "was " + fmtPrice(v.bankStart) : "");
+}
+
+function transferValue(v) {
+  function count(n, label) {
+    return Number.isFinite(n) ? Math.max(0, Math.min(5, n)) + label : "";
+  }
+  return statValue(count(v.freeTransfersRemaining, " left"), count(v.freeTransfersNextWeek, " next week"));
+}
+
 fetch("data.json").then(function (r) { return r.json(); }).then(function (baseData) {
   var meta = baseData.meta;
   /* The team on screen. Starts as this dashboard's own team; loading
@@ -627,14 +644,10 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
       if (st.state === "used-this-week") return "<span class='pill'>" + esc(label) + " · GW" + v.gameweek + "</span>";
       return "<span class='pill'>" + esc(label) + "</span>";
     }).join("");
-    var bankWas = v.bank !== v.bankStart
-      ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "";
-    var freeTransfersStart = Math.max(0, Math.min(5, Number(v.freeTransfersStart) || 0)); var freeTransfersEnd = Math.max(0, Math.min(5, Number(v.freeTransfersEnd) || 0)); var ftWas = freeTransfersEnd !== freeTransfersStart
-      ? "<span class='was'>" + freeTransfersStart + " at the deadline</span>" : "";
     document.getElementById("stats").innerHTML =
       "<div class='stat'><div class='k'>Squad value</div><div class='v'>" + fmtPrice(v.squadValue) + "</div></div>" +
-      "<div class='stat'><div class='k'>Bank</div><div class='v'>" + fmtPrice(v.bank) + bankWas + "</div></div>" +
-      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + freeTransfersEnd + ftWas + "</div></div>" +
+      "<div class='stat'><div class='k'>Bank</div><div class='v'>" + bankValue(v) + "</div></div>" +
+      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + transferValue(v) + "</div></div>" +
       "<div class='stat'><div class='k'>Chips available</div><div class='chip-row'>" + chipsHtml + "</div></div>";
   }
   document.getElementById("team-tag").textContent = "Team data: " + viewData.meta.team_source;
@@ -800,10 +813,8 @@ fetch("data.json").then(function (r) { return r.json(); }).then(function (baseDa
     var d = v.decisions;
     var summary =
       "<div class='mw-summary'>" +
-      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + Math.max(0, Math.min(5, Number(v.freeTransfersEnd) || 0)) +
-        (Math.max(0, Math.min(5, Number(v.freeTransfersEnd) || 0)) !== Math.max(0, Math.min(5, Number(v.freeTransfersStart) || 0)) ? "<span class='was'>" + Math.max(0, Math.min(5, Number(v.freeTransfersStart) || 0)) + " at the deadline</span>" : "") + "</div></div>" +
-      "<div class='stat'><div class='k'>Bank</div><div class='v'>" + fmtPrice(v.bank) +
-        (v.bank !== v.bankStart ? "<span class='was'>was " + fmtPrice(v.bankStart) + "</span>" : "") + "</div></div>" +
+      "<div class='stat'><div class='k'>Free transfers</div><div class='v'>" + transferValue(v) + "</div></div>" +
+      "<div class='stat'><div class='k'>Bank</div><div class='v'>" + bankValue(v) + "</div></div>" +
       "<div class='stat'><div class='k'>Points cost</div><div class='v'>" + (v.pointsCost ? "−" + v.pointsCost + " pts" : "0 pts") + "</div></div>" +
       "<div class='stat'><div class='k'>Captain</div><div class='v'>" + esc(v.captain ? v.captain.name : "—") + "</div></div>" +
       "</div>";
